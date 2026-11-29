@@ -1,4 +1,4 @@
-# How to set up JalRakshak
+# How to set up NIVARA
 
 This guide takes you from an empty laptop to (A) the app running on your machine and (B) the app live on AWS. Part A needs no accounts. Part B needs an AWS account.
 
@@ -26,8 +26,8 @@ node --version
 ## 1. Get the code
 
 ```powershell
-git clone <repository-url> jalrakshak
-cd jalrakshak
+git clone <repository-url> nivara
+cd nivara
 ```
 
 The repository already contains the processed map data for the Mumbai pilot (`data/citypack/mumbai-pilot/`), so nothing has to be downloaded to run it.
@@ -36,7 +36,7 @@ The repository already contains the processed map data for the Mumbai pilot (`da
 
 ## Part A — Run it on your laptop
 
-You need **two terminals**, both opened in the `jalrakshak` folder.
+You need **two terminals**, both opened in the `nivara` folder.
 
 ### A1. Backend API (terminal 1)
 
@@ -56,7 +56,7 @@ Start the API:
 py backend/app/local_server.py
 ```
 
-You should see `JalRakshak API on http://localhost:8000`. Leave it running. Data you create (reports, verifications, closures) is saved in `backend/.localdata/store.json`.
+You should see `NIVARA API on http://localhost:8000`. Leave it running. Data you create (reports, verifications, closures) is saved in `backend/.localdata/store.json`.
 
 ### A2. Frontend (terminal 2)
 
@@ -108,7 +108,7 @@ Deploys to the Mumbai region (`ap-south-1`): a Lambda function with a public URL
 The deploy script refuses to run with root (main account) credentials.
 
 1. Sign in at https://console.aws.amazon.com.
-2. Open **IAM → Users → Create user**. Name: `jalrakshak-deployer`. Tick *Provide user access to the AWS Management Console* and set a password. Note the sign-in URL shown.
+2. Open **IAM → Users → Create user**. Name: `nivara-deployer`. Tick *Provide user access to the AWS Management Console* and set a password. Note the sign-in URL shown.
 3. Permissions: *Attach policies directly* → **AdministratorAccess**. (Remove it after the hackathon.)
 4. Recommended: **Billing → Budgets → Create budget → Zero spend budget**, with your email, so you are told if anything costs money.
 
@@ -118,9 +118,9 @@ The deploy script refuses to run with root (main account) credentials.
 aws login
 ```
 
-Sign in as `jalrakshak-deployer` in the browser and choose region `ap-south-1`.
+Sign in as `nivara-deployer` in the browser and choose region `ap-south-1`.
 
-If `aws login` is not available in your CLI version: IAM → Users → `jalrakshak-deployer` → *Security credentials* → *Create access key* (use case: CLI), then run `aws configure` and paste the keys **into your terminal only** (region `ap-south-1`, output `json`).
+If `aws login` is not available in your CLI version: IAM → Users → `nivara-deployer` → *Security credentials* → *Create access key* (use case: CLI), then run `aws configure` and paste the keys **into your terminal only** (region `ap-south-1`, output `json`).
 
 Check:
 
@@ -128,7 +128,7 @@ Check:
 aws sts get-caller-identity
 ```
 
-The ARN should end in `user/jalrakshak-deployer`.
+The ARN should end in `user/nivara-deployer`.
 
 ### B3. Deploy
 
@@ -141,7 +141,7 @@ py infrastructure/deploy/deploy.py
 `--check` only confirms your credentials and creates nothing. The full run takes a few minutes. It:
 
 1. generates a token secret and a responder password into `.deploy/` (never committed),
-2. creates the Amplify app, the artifact bucket and the CloudFormation stack `jalrakshak`,
+2. creates the Amplify app, the artifact bucket and the CloudFormation stack `nivara`,
 3. builds and uploads the website,
 4. loads the labelled demo reports,
 5. runs the end-to-end checks against the live site.
@@ -152,11 +152,11 @@ Run the same command again to redeploy after code changes. Redeploy **from the s
 
 ### B4. Remove everything (after the hackathon)
 
-1. AWS console → **CloudFormation** → delete stack `jalrakshak`.
-2. **DynamoDB** → delete the table whose name starts with `jalrakshak` (kept on purpose when the stack is deleted).
-3. **Amplify** → delete app `jalrakshak`.
-4. **S3** → empty and delete bucket `jalrakshak-artifacts-…`.
-5. **IAM** → delete user `jalrakshak-deployer`.
+1. AWS console → **CloudFormation** → delete stack `nivara`.
+2. **DynamoDB** → delete the table whose name starts with `nivara` (kept on purpose when the stack is deleted).
+3. **Amplify** → delete app `nivara`.
+4. **S3** → empty and delete bucket `nivara-artifacts-…`.
+5. **IAM** → delete user `nivara-deployer`.
 
 ---
 
@@ -166,12 +166,12 @@ Run the same command again to redeploy after code changes. Redeploy **from the s
 |---|---|
 | `py` is not recognised (macOS/Linux) | Use `python3` |
 | `Port 8000 is in use` | Stop the other program, or `$env:PORT=8001` before starting the API and set `VITE_API_URL=http://localhost:8001` in `frontend/.env.local` |
-| Map is blank / "Cannot reach the JalRakshak server" | The API (terminal 1) is not running, or `VITE_API_URL` points to the wrong address |
+| Map is blank / "Cannot reach the NIVARA server" | The API (terminal 1) is not running, or `VITE_API_URL` points to the wrong address |
 | Basemap tiles missing | No internet or OpenStreetMap tiles blocked; zones, roads and markers still work |
 | Rainfall shows UNAVAILABLE or STALE | Open-Meteo could not be reached; the app keeps working with lowered confidence |
 | Responder sign-in fails locally | Re-run `py backend/scripts/make_responder.py demo-responder` and restart the API |
 | Deploy says "No AWS credentials found" | Do step B2 in the same terminal |
-| Deploy refuses root credentials | Sign in as `jalrakshak-deployer`, not the account email |
+| Deploy refuses root credentials | Sign in as `nivara-deployer`, not the account email |
 | CloudFormation fails on `InvokedViaFunctionUrl` | `py infrastructure/deploy/deploy.py --no-invoke-permission` |
 
 ## Rebuilding the map data (optional)

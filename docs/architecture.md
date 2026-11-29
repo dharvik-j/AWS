@@ -1,6 +1,6 @@
 # Architecture
 
-JalRakshak is one static web app and one stateless Python Lambda behind a Lambda Function URL, with DynamoDB for everything that changes and a version-controlled "city pack" for everything that doesn't.
+NIVARA is one static web app and one stateless Python Lambda behind a Lambda Function URL, with DynamoDB for everything that changes and a version-controlled "city pack" for everything that doesn't.
 
 ## System diagram
 
@@ -12,7 +12,7 @@ flowchart LR
   subgraph AWS[AWS ap-south-1]
     AMP[Amplify Hosting\nSPA + static GeoJSON]
     URL[Lambda Function URL\nCORS allow-list]
-    FN[Lambda jalrakshak-api\nPython 3.12 arm64, 1 GB]
+    FN[Lambda nivara-api\nPython 3.12 arm64, 1 GB]
     DDB[(DynamoDB\nsingle table, 5/5 RCU/WCU, TTL)]
     S3[(S3 private bucket\nLambda package)]
     CW[CloudWatch Logs 7 d\n+ errors alarm]

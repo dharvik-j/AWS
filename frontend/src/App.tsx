@@ -1,6 +1,7 @@
 import { Activity, FlaskConical, House, Loader2, MessageSquarePlus, Route, ShieldCheck, X } from 'lucide-react'
 import { lazy, Suspense, useEffect } from 'react'
 import { cx, ErrorNote } from './components/ui'
+import { NivaraMark } from './components/Brand'
 import { TopBar } from './components/TopBar'
 import { IncidentsLiveRegion } from './components/LiveRegion'
 import { ReportPanel } from './features/incidents/ReportPanel'
@@ -104,8 +105,10 @@ function Shell() {
 function MapLoading() {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 bg-ink-950 text-sm text-slate-400">
-      <Loader2 className="h-6 w-6 animate-spin text-cyan-400" aria-hidden />
-      Loading the map…
+      <NivaraMark size={40} />
+      <span className="flex items-center gap-2">
+        <Loader2 className="h-4 w-4 animate-spin text-cyan-400" aria-hidden /> Loading the map…
+      </span>
     </div>
   )
 }

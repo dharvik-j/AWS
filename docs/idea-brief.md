@@ -1,6 +1,6 @@
-# JalRakshak — Idea brief
+# NIVARA — Idea brief
 
-**From flood detection to safer decisions.**
+**Intelligence for safer cities.**
 
 ## The problem
 

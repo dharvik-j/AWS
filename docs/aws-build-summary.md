@@ -2,13 +2,13 @@
 
 > **Deployment status:** the infrastructure is defined in `infrastructure/template.yaml` and deployed by `infrastructure/deploy/deploy.py`. As of this writing it has **not yet been deployed** because no AWS credentials were available on the build machine. This section is updated with the live URLs once the deploy script and its live end-to-end check pass.
 
-JalRakshak runs entirely on serverless, pay-per-use AWS services in **ap-south-1 (Mumbai)**. Nothing runs while nobody uses the app: no EC2, no NAT gateway, no containers, no managed database server, no AI inference endpoint.
+NIVARA runs entirely on serverless, pay-per-use AWS services in **ap-south-1 (Mumbai)**. Nothing runs while nobody uses the app: no EC2, no NAT gateway, no containers, no managed database server, no AI inference endpoint.
 
 ## Services and responsibilities
 
 | Service | Responsibility | Why this service |
 |---|---|---|
-| **AWS Lambda** (`jalrakshak-api`, Python 3.12, arm64, 1024 MB, 20 s) | The whole API: risk engine, A* routing, shelter ranking, scenario simulation, report intake, responder auth | Python geospatial/graph code without servers; scales to zero; a 356 KB package with no native dependencies |
+| **AWS Lambda** (`nivara-api`, Python 3.12, arm64, 1024 MB, 20 s) | The whole API: risk engine, A* routing, shelter ranking, scenario simulation, report intake, responder auth | Python geospatial/graph code without servers; scales to zero; a 356 KB package with no native dependencies |
 | **Lambda Function URL** (auth NONE, CORS allow-list) | Public HTTPS endpoint for the API | Simplest public entry point; CORS restricted to the Amplify origin (+ localhost for development) |
 | **Amazon DynamoDB** (single table, provisioned 5 RCU / 5 WCU, TTL) | Persistent reports, audit trail, road closures, rainfall cache, rate-limit counters | Serverless key-value store with conditional writes (safe verify/reject) and TTL clean-up; provisioned capacity stays inside the always-free allowance and cannot overspend |
 | **AWS Amplify Hosting** | Serves the built React app and static GeoJSON over HTTPS/CDN | Public URL in one step; manual zip deployments, no build servers needed |

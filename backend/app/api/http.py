@@ -13,7 +13,7 @@ from typing import Callable
 
 from app.config import get_settings
 
-log = logging.getLogger("jalrakshak")
+log = logging.getLogger("nivara")
 MAX_BODY_BYTES = 16 * 1024
 
 

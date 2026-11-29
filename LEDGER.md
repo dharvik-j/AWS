@@ -32,6 +32,7 @@ Last updated: 29 Nov 2026.
 - Frontend: map, overview/zone detail, report, route, shelters, simulator, responder console, provenance badges, loading/empty/error states, mobile layout
 - CloudFormation template + one-command deploy script + live e2e check
 - Documentation set
+- Renamed the product to NIVARA ("Intelligence for safer cities"): new hexagon-contour mark, wordmark, favicon, web manifest, page metadata; `nivara` infrastructure names (nothing was deployed, so no resources needed migrating)
 - Copy and design pass: plain-language UI and error messages, consistent demo/simulated labels, IST timestamps, flatter tags and sentence-case headings, tablet/mobile fixes, API reference, rewritten README/demo script (regression: all suites green)
 
 ## Blocked

@@ -1,8 +1,10 @@
-# JalRakshak
+<p><img src="frontend/public/brand/nivara-wordmark.svg" alt="NIVARA — Intelligence for safer cities" width="300"></p>
 
-*From flood detection to safer decisions.*
+# NIVARA
 
-JalRakshak shows which streets in a part of Mumbai are flooding or likely to flood, finds routes around them, and points to nearby places to shelter. It covers one pilot area — Dadar, Sion, Kurla and BKC — and runs on AWS.
+**Intelligence for safer cities.**
+
+NIVARA helps people make better decisions when flooding disrupts everyday life in a city. It shows which streets are flooding or likely to flood, finds routes around them, and points to nearby places to shelter. The pilot covers Dadar, Sion, Kurla and BKC in Mumbai, and the whole system runs on AWS.
 
 Anyone can report waterlogging without an account. Responders check those reports and close roads. A simulator lets you try heavier rain or more closures and see how the scores, routes and shelter list change.
 
@@ -115,10 +117,10 @@ One command deploys backend, frontend, seed data and runs the live end-to-end ch
 
 **AWS sign-in (once):**
 
-1. In the AWS console, IAM → Users → create `jalrakshak-deployer` with console access and the `AdministratorAccess` policy (the script refuses root credentials).
+1. In the AWS console, IAM → Users → create `nivara-deployer` with console access and the `AdministratorAccess` policy (the script refuses root credentials).
 2. Recommended: Billing → Budgets → *Zero spend budget* with your email.
-3. `aws login` and sign in as `jalrakshak-deployer` (or `aws configure` with that user's CLI access key), region `ap-south-1`.
-4. `aws sts get-caller-identity` should show `user/jalrakshak-deployer`.
+3. `aws login` and sign in as `nivara-deployer` (or `aws configure` with that user's CLI access key), region `ap-south-1`.
+4. `aws sts get-caller-identity` should show `user/nivara-deployer`.
 
 **Deploy:**
 
@@ -141,6 +143,16 @@ It needs AWS credentials in your terminal (`aws login` or `aws configure sso` wi
 - Travel times use road-class speed assumptions; there is no live traffic. Walking uses the drive network (footpaths are not modelled).
 - XGBoost was evaluated and not used: no legitimately labelled street-level flood dataset was available (see docs/architecture.md).
 - Historical spot coordinates are approximate (placed from place names in cited press articles).
+
+## Brand assets
+
+| File | Use |
+|---|---|
+| `frontend/public/brand/nivara-mark.svg` | Mark on its own (also the favicon, `frontend/public/favicon.svg`) |
+| `frontend/public/brand/nivara-wordmark.svg` | Mark + NIVARA wordmark + tagline, for slides and the README |
+| `frontend/src/components/Brand.tsx` | The same mark and wordmark as React components used in the app |
+
+The mark is a hexagon — the zone shape the map is built on — holding two contour lines for water and terrain and one node for a safe point. Colours: navy `#0b1628`, cyan `#22d3ee`, ice `#e0f2fe`. The wordmark is Inter Bold, uppercase, with wide letter spacing.
 
 ## Data and licences
 

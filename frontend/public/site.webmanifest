@@ -1,0 +1,10 @@
+{
+  "name": "NIVARA — Intelligence for Safer Cities",
+  "short_name": "NIVARA",
+  "description": "Urban flood awareness, risk assessment, safer routing and shelter discovery.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#060b16",
+  "theme_color": "#0a1120",
+  "icons": [{ "src": "/brand/nivara-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

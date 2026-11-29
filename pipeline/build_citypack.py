@@ -1,4 +1,4 @@
-"""Build the JalRakshak city pack for the Mumbai pilot area.
+"""Build the NIVARA city pack for the Mumbai pilot area.
 
 Run once, offline:  py pipeline/build_citypack.py
 
@@ -39,7 +39,7 @@ HEX_R = 300.0  # metres, circumradius of a zone hexagon
 
 OVERPASS = "https://overpass-api.de/api/interpreter"
 ELEVATION = "https://api.open-meteo.com/v1/elevation"
-UA = "jalrakshak-citypack-builder/1.0 (hackathon prototype)"
+UA = "nivara-citypack-builder/1.0 (hackathon prototype)"
 
 ROAD_CLASSES = (
     "motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|"

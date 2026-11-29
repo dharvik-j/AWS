@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 64" role="img" aria-label="NIVARA — Intelligence for safer cities">
+  <rect width="260" height="64" rx="10" fill="#0a1120"/>
+  <g transform="translate(12 12) scale(1.25)">
+    <path d="M16 2.5 27.7 9.25v13.5L16 29.5 4.3 22.75V9.25Z" fill="#0b1628" stroke="#22d3ee" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M9 13.4c2.3-1.9 4.7-1.9 7 0s4.7 1.9 7 0" fill="none" stroke="#e0f2fe" stroke-width="2" stroke-linecap="round"/>
+    <path d="M9 18.4c2.3-1.9 4.7-1.9 7 0s4.7 1.9 7 0" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="16" cy="23.6" r="1.7" fill="#e0f2fe"/>
+  </g>
+  <text x="64" y="32" fill="#ffffff" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="24" font-weight="700" letter-spacing="5.5">NIVARA</text>
+  <text x="65" y="49" fill="#94a3b8" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" letter-spacing="0.6">INTELLIGENCE FOR SAFER CITIES</text>
+</svg>

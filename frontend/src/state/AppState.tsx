@@ -107,7 +107,7 @@ const isAbort = (e: unknown) => (e as Error)?.name === 'AbortError'
 
 function loadAuth(): AuthInfo | null {
   try {
-    const raw = sessionStorage.getItem('jr-auth')
+    const raw = sessionStorage.getItem('nivara-auth')
     if (!raw) return null
     const a = JSON.parse(raw) as AuthInfo
     if (a.expiresAt * 1000 < Date.now()) return null
@@ -288,13 +288,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     const res = await api.login(u, p)
     const info = { token: res.token, username: res.username, expiresAt: res.expiresAt }
     setAuthToken(res.token)
-    sessionStorage.setItem('jr-auth', JSON.stringify(info))
+    sessionStorage.setItem('nivara-auth', JSON.stringify(info))
     setAuth(info)
   }, [])
 
   const logout = useCallback(() => {
     setAuthToken(null)
-    sessionStorage.removeItem('jr-auth')
+    sessionStorage.removeItem('nivara-auth')
     setAuth(null)
     setPickMode((m) => (m === 'liveClosure' ? null : m))
   }, [])

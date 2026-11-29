@@ -68,7 +68,7 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     port = int(os.environ.get("PORT", "8000"))
-    print(f"JalRakshak API on http://localhost:{port}  (store={os.environ.get('STORE')})")
+    print(f"NIVARA API on http://localhost:{port}  (store={os.environ.get('STORE')})")
     ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
 
 

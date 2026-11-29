@@ -1,4 +1,4 @@
-"""End-to-end user journey against a running JalRakshak API (local or AWS).
+"""End-to-end user journey against a running NIVARA API (local or AWS).
 
     py scripts/e2e_journey.py --api http://localhost:8000
     py scripts/e2e_journey.py --api https://<function-url> --web https://main.<app>.amplifyapp.com \
@@ -27,7 +27,7 @@ results: list[tuple[str, bool, str]] = []
 
 
 def call(base, method, path, body=None, token=None, expect=None):
-    headers = {"Content-Type": "application/json", "User-Agent": "jalrakshak-e2e/1.0"}
+    headers = {"Content-Type": "application/json", "User-Agent": "nivara-e2e/1.0"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
     req = urllib.request.Request(base.rstrip("/") + path, data=json.dumps(body).encode() if body is not None else None,
@@ -141,10 +141,10 @@ def main():
 
     if a.web:
         def web():
-            req = urllib.request.Request(a.web, headers={"User-Agent": "jalrakshak-e2e/1.0"})
+            req = urllib.request.Request(a.web, headers={"User-Agent": "nivara-e2e/1.0"})
             with urllib.request.urlopen(req, timeout=30) as r:
                 html = r.read().decode("utf-8", "replace")
-            assert r.status == 200 and "JalRakshak" in html
+            assert r.status == 200 and "NIVARA" in html
             return "frontend served"
         check("frontend reachable", web)
 

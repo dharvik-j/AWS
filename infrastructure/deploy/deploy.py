@@ -1,4 +1,4 @@
-"""One-command deployment of JalRakshak to AWS (ap-south-1).
+"""One-command deployment of NIVARA to AWS (ap-south-1).
 
     py -m pip install boto3
     py infrastructure/deploy/deploy.py            # full deploy (backend + frontend + seed + smoke test)
@@ -8,9 +8,9 @@ Uses whatever AWS credentials boto3 finds (aws login / aws configure sso / env v
 Never prints secrets. Generated secrets live in .deploy/ (gitignored).
 
 Creates, in ap-south-1:
-  * S3 bucket  jalrakshak-artifacts-<account>-<region>   (private; Lambda package only)
-  * CloudFormation stack jalrakshak  (DynamoDB table, IAM role, Lambda, Function URL, log group, alarm)
-  * Amplify Hosting app  jalrakshak  (manual zip deployment of the built frontend)
+  * S3 bucket  nivara-artifacts-<account>-<region>   (private; Lambda package only)
+  * CloudFormation stack nivara  (DynamoDB table, IAM role, Lambda, Function URL, log group, alarm)
+  * Amplify Hosting app  nivara  (manual zip deployment of the built frontend)
 """
 
 from __future__ import annotations
@@ -31,8 +31,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DEPLOY_DIR = ROOT / ".deploy"
 REGION = os.environ.get("AWS_REGION", "ap-south-1")
-STACK = "jalrakshak"
-APP_NAME = "jalrakshak"
+STACK = "nivara"
+APP_NAME = "nivara"
 BRANCH = "main"
 
 sys.path.insert(0, str(ROOT / "backend"))
@@ -94,7 +94,7 @@ def ensure_amplify_app(s) -> tuple[str, str]:
     if app is None:
         app = amp.create_app(
             name=APP_NAME,
-            description="JalRakshak flood intelligence (Techfest Campus to Cloud)",
+            description="NIVARA flood intelligence (Techfest Campus to Cloud)",
             platform="WEB",
             customHeaders=(
                 "customHeaders:\n"
@@ -163,7 +163,7 @@ def build_lambda_zip() -> tuple[bytes, str]:
 
 def ensure_bucket(s, account: str) -> str:
     s3 = s.client("s3")
-    name = f"jalrakshak-artifacts-{account}-{REGION}"
+    name = f"nivara-artifacts-{account}-{REGION}"
     try:
         s3.head_bucket(Bucket=name)
     except Exception:  # noqa: BLE001
@@ -192,7 +192,7 @@ def deploy_stack(s, params: dict) -> dict:
             waiter = "stack_update_complete"
         else:
             cfn.create_stack(StackName=STACK, TemplateBody=body, Parameters=p, Capabilities=["CAPABILITY_IAM"],
-                             OnFailure="DELETE", Tags=[{"Key": "project", "Value": "jalrakshak"}])
+                             OnFailure="DELETE", Tags=[{"Key": "project", "Value": "nivara"}])
             waiter = "stack_create_complete"
         log(f"waiting for CloudFormation ({waiter})…")
         cfn.get_waiter(waiter).wait(StackName=STACK, WaiterConfig={"Delay": 10, "MaxAttempts": 90})
@@ -251,7 +251,7 @@ def main() -> None:
     app_id, web_url = ensure_amplify_app(s)
     bucket = ensure_bucket(s, account)
     data, digest = build_lambda_zip()
-    key = f"lambda/jalrakshak-api-{digest}.zip"
+    key = f"lambda/nivara-api-{digest}.zip"
     s.client("s3").put_object(Bucket=bucket, Key=key, Body=data, ServerSideEncryption="AES256")
     log(f"uploaded Lambda package ({len(data) // 1024} KB)")
 

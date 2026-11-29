@@ -49,7 +49,7 @@ export function FloodMap() {
         <TileLayer
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Elevation: Copernicus DEM via Open-Meteo'
-          className="jr-basemap"
+          className="nv-basemap"
           maxZoom={19}
           eventHandlers={{ tileerror: () => setTileErrors((n) => n + 1), tileload: () => tileErrors && setTileErrors(0) }}
         />

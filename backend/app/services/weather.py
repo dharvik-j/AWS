@@ -27,7 +27,7 @@ def _fetch(lat: float, lon: float) -> dict:
         f"?latitude={lat:.4f}&longitude={lon:.4f}&hourly=precipitation"
         "&past_days=1&forecast_days=1&timezone=Asia%2FKolkata"
     )
-    req = urllib.request.Request(url, headers={"User-Agent": "jalrakshak/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "nivara/1.0"})
     with urllib.request.urlopen(req, timeout=4) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     times = data["hourly"]["time"]

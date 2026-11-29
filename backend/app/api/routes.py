@@ -70,7 +70,7 @@ def zones_payload(state: RiskState) -> dict:
         if rho >= 0.15 or bd or bw:
             roads.append([sid, round(rho, 2), int(bd), int(bw)])
     zone_prov = {"class": "SIMULATED" if state.mode == "SIMULATED" else "LIVE",
-                 "source": "JalRakshak rule-based index " + WEIGHTS_VERSION}
+                 "source": "NIVARA rule-based index " + WEIGHTS_VERSION}
     return {
         "mode": state.mode,
         "generatedAt": iso(utcnow()),
@@ -152,7 +152,7 @@ def create_incident(req: Request) -> Response:
         raise ApiError(400, "VALIDATION_ERROR", "The report could not be accepted.")
     pack = get_pack()
     if not pack.in_bbox(lat, lon):
-        raise ApiError(422, "OUTSIDE_PILOT_AREA", "That spot is outside the area JalRakshak covers (Dadar, Sion, Kurla and BKC).")
+        raise ApiError(422, "OUTSIDE_PILOT_AREA", "That spot is outside the area NIVARA covers (Dadar, Sion, Kurla and BKC).")
     zone_id = pack.zone_of(lat, lon)
     if zone_id is None or pack.nearest_node(lat, lon, max_m=300) is None:
         raise ApiError(422, "OUTSIDE_NETWORK", "Please pick a spot on or near a road — this one is more than 300 m from any mapped road.")

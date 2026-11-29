@@ -1,6 +1,6 @@
 # Data provenance
 
-JalRakshak never silently replaces failed live data with simulated data. Every object returned by the API carries `provenance: {class, source, observedAt?, fetchedAt?, demonstration?}`.
+NIVARA never silently replaces failed live data with simulated data. Every object returned by the API carries `provenance: {class, source, observedAt?, fetchedAt?, demonstration?}`.
 
 ## Provenance classes
 

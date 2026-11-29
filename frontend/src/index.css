@@ -57,7 +57,7 @@ body {
   font-family: var(--font-sans);
 }
 /* OSM standard tiles, dark-styled for the command interface */
-.jr-basemap {
+.nv-basemap {
   filter: invert(1) hue-rotate(185deg) brightness(0.78) contrast(0.92) saturate(0.55);
 }
 .leaflet-control-attribution {
@@ -109,12 +109,12 @@ body {
   cursor: crosshair !important;
 }
 
-.jr-marker {
+.nv-marker {
   background: transparent;
   border: none;
 }
 
-@keyframes jr-pulse {
+@keyframes nv-pulse {
   0% {
     transform: scale(0.6);
     opacity: 0.9;
@@ -124,12 +124,12 @@ body {
     opacity: 0;
   }
 }
-.jr-pulse {
-  animation: jr-pulse 1.8s ease-out infinite;
+.nv-pulse {
+  animation: nv-pulse 1.8s ease-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .jr-pulse {
+  .nv-pulse {
     animation: none;
   }
 }

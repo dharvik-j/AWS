@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >
-  JalRakshak backend - Python Lambda (Function URL) + DynamoDB single table.
+  NIVARA backend - Python Lambda (Function URL) + DynamoDB single table.
   No servers, no NAT, no API Gateway; DynamoDB provisioned at 5 RCU/5 WCU to stay
   inside the always-free allowance.
 
@@ -66,7 +66,7 @@ Resources:
             Principal: { Service: lambda.amazonaws.com }
             Action: sts:AssumeRole
       Policies:
-        - PolicyName: jalrakshak-least-privilege
+        - PolicyName: nivara-least-privilege
           PolicyDocument:
             Version: '2012-10-17'
             Statement:
@@ -85,20 +85,20 @@ Resources:
                 Action:
                   - logs:CreateLogStream
                   - logs:PutLogEvents
-                Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/jalrakshak-api:*'
+                Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/nivara-api:*'
 
   ApiLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
-      LogGroupName: /aws/lambda/jalrakshak-api
+      LogGroupName: /aws/lambda/nivara-api
       RetentionInDays: 7
 
   ApiFunction:
     Type: AWS::Lambda::Function
     DependsOn: ApiLogGroup
     Properties:
-      FunctionName: jalrakshak-api
-      Description: JalRakshak flood intelligence API (risk, routing, shelters, incidents)
+      FunctionName: nivara-api
+      Description: NIVARA flood intelligence API (risk, routing, shelters, incidents)
       Runtime: python3.12
       Architectures: [arm64]
       Handler: app.handler.lambda_handler
@@ -150,8 +150,8 @@ Resources:
   ErrorsAlarm:
     Type: AWS::CloudWatch::Alarm
     Properties:
-      AlarmName: jalrakshak-api-errors
-      AlarmDescription: Lambda errors in the JalRakshak API
+      AlarmName: nivara-api-errors
+      AlarmDescription: Lambda errors in the NIVARA API
       Namespace: AWS/Lambda
       MetricName: Errors
       Dimensions:

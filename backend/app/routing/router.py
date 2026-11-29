@@ -165,7 +165,7 @@ def metrics(pack: CityPack, state: RiskState, path: Path, mode: str) -> dict:
 
 def snap(pack: CityPack, lat: float, lon: float, mode: str, label: str) -> tuple[int, float]:
     if not pack.in_bbox(lat, lon):
-        raise RoutingError("OUTSIDE_PILOT_AREA", f"The {label} is outside the area JalRakshak covers (Dadar, Sion, Kurla and BKC).")
+        raise RoutingError("OUTSIDE_PILOT_AREA", f"The {label} is outside the area NIVARA covers (Dadar, Sion, Kurla and BKC).")
     found = pack.nearest_node(lat, lon, drive_only=(mode == "drive"))
     if found is None:
         raise RoutingError("OUTSIDE_NETWORK", f"The {label} is more than 400 m from any mapped road. Pick a point on or near a road.")

@@ -20,7 +20,7 @@ def _default_pack_dir() -> Path:
 class Settings:
     pack_dir: Path = field(default_factory=lambda: Path(os.environ.get("CITYPACK_DIR") or _default_pack_dir()))
     store: str = field(default_factory=lambda: os.environ.get("STORE", "memory"))  # memory | file | dynamodb
-    table_name: str = field(default_factory=lambda: os.environ.get("TABLE_NAME", "jalrakshak"))
+    table_name: str = field(default_factory=lambda: os.environ.get("TABLE_NAME", "nivara"))
     file_store_path: Path = field(default_factory=lambda: Path(os.environ.get("FILE_STORE_PATH", ".localdata/store.json")))
     token_secret: str = field(default_factory=lambda: os.environ.get("TOKEN_SECRET", ""))
     responders_json: str = field(default_factory=lambda: os.environ.get("RESPONDERS_JSON", "{}"))

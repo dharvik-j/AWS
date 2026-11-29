@@ -1,0 +1,203 @@
+import L from 'leaflet'
+import { useMemo, useState } from 'react'
+import { CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer } from 'react-leaflet'
+import { useApp } from '../state/AppState'
+import type { RouteOption } from '../types/api'
+import { CATEGORY_LABEL, PROVENANCE_META, SHELTER_TYPE_LABEL, timeAgo } from '../utils/format'
+import { historyIcon, pinIcon, pulseIcon, shelterIcon } from './icons'
+import { MapOverlays } from './MapOverlays'
+import { CLOSURE_PICKS, MapController, POINT_PICKS, RoadsLayer, WaterwaysLayer, ZonesLayer } from './VectorLayers'
+
+const ROUTE_STYLE: Record<RouteOption['role'], { color: string; dash?: string }> = {
+  RECOMMENDED: { color: '#22d3ee' },
+  FASTEST: { color: '#f59e0b', dash: '8 7' },
+  ALTERNATIVE: { color: '#a5b4fc', dash: '2 6' },
+}
+
+export function FloodMap() {
+  const app = useApp()
+  const { meta, geo, view, layers } = app
+  const [tileErrors, setTileErrors] = useState(0)
+  // one shared canvas so Leaflet hit-tests zones, roads, routes and reports together
+  const renderer = useMemo(() => L.canvas({ tolerance: 6 }), [])
+  const picking = app.pickMode !== null && (POINT_PICKS.has(app.pickMode) || CLOSURE_PICKS.has(app.pickMode))
+
+  const ranked = useMemo(() => new Map((app.shelterResult?.shelters ?? []).map((s) => [s.id, s.rank])), [app.shelterResult])
+  const liveIncidents = app.incidents.filter((i) => i.status !== 'REJECTED')
+  const simIncidents = app.isSim ? (app.sim?.simulatedIncidents ?? []) : []
+  const routes = app.routeResult?.routes ?? []
+  const ordered = [...routes].sort((a, b) => Number(a.id === app.selectedRoute) - Number(b.id === app.selectedRoute))
+
+  if (!meta || !geo) return null
+  const b = meta.pack.bbox
+
+  return (
+    <div className="relative h-full w-full">
+      <MapContainer
+        center={[meta.pack.center.lat, meta.pack.center.lon]}
+        zoom={meta.pack.zoom}
+        minZoom={12}
+        maxZoom={18}
+        maxBounds={[
+          [b.south - 0.04, b.west - 0.05],
+          [b.north + 0.04, b.east + 0.05],
+        ]}
+        className="h-full w-full"
+        zoomControl
+        renderer={renderer}
+      >
+        <TileLayer
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Elevation: Copernicus DEM via Open-Meteo'
+          className="jr-basemap"
+          maxZoom={19}
+          eventHandlers={{ tileerror: () => setTileErrors((n) => n + 1), tileload: () => tileErrors && setTileErrors(0) }}
+        />
+        <ZonesLayer geo={geo} view={view} visible={layers.zones} />
+        <WaterwaysLayer geo={geo} visible={layers.waterways} />
+        <RoadsLayer geo={geo} view={view} visible={layers.roads} />
+        <MapController />
+
+        {layers.routes &&
+          ordered.map((r) => {
+            const st = ROUTE_STYLE[r.role]
+            const sel = r.id === app.selectedRoute
+            return [
+              <Polyline
+                key={`${r.id}-casing-${sel}-${picking}`}
+                positions={r.geometry}
+                pathOptions={{ color: '#020617', weight: sel ? 10 : 7, opacity: 0.7 }}
+                interactive={false}
+              />,
+              <Polyline
+                key={`${r.id}-line-${sel}-${picking}`}
+                positions={r.geometry}
+                interactive={!picking}
+                pathOptions={{ color: st.color, weight: sel ? 6 : 4, opacity: sel ? 1 : 0.75, dashArray: st.dash, lineCap: 'round' }}
+                eventHandlers={{ click: () => app.setSelectedRoute(r.id) }}
+              >
+                <Popup>
+                  <b>{r.label}</b>
+                  <br />
+                  {r.etaMin} min · {(r.lengthM / 1000).toFixed(1)} km · exposure {Math.round(r.exposure * 100)}%
+                </Popup>
+              </Polyline>,
+            ]
+          })}
+
+        {layers.history &&
+          meta.history.spots.map((h) => (
+            <Marker key={h.id} position={[h.lat, h.lon]} icon={historyIcon()}>
+              <Popup>
+                <b>{h.name}</b>
+                <div style={{ color: PROVENANCE_META.REFERENCE.color, fontSize: 11, margin: '2px 0 6px' }}>
+                  HISTORICAL · publicly reported waterlogging · approximate location
+                </div>
+                {h.sources.map((s) => (
+                  <div key={s.url}>
+                    <a href={s.url} target="_blank" rel="noreferrer noopener">
+                      {s.title}
+                    </a>
+                  </div>
+                ))}
+              </Popup>
+            </Marker>
+          ))}
+
+        {layers.shelters && <ShelterMarkers ranked={ranked} />}
+
+        {layers.incidents &&
+          liveIncidents.map((i) => {
+            const prov = PROVENANCE_META[i.provenance.class]
+            return (
+              <CircleMarker
+                key={i.id}
+                center={[i.lat, i.lon]}
+                radius={4 + i.severity * 1.6}
+                pathOptions={{
+                  color: i.status === 'VERIFIED' ? '#ecfdf5' : prov.color,
+                  weight: i.status === 'VERIFIED' ? 2 : 2.5,
+                  fillColor: prov.color,
+                  fillOpacity: i.status === 'VERIFIED' ? 0.95 : 0.55,
+                  dashArray: i.provenance.class === 'SIMULATED' ? '3 3' : undefined,
+                }}
+              >
+                <Popup>
+                  <b>
+                    {CATEGORY_LABEL[i.category] ?? i.category} · {i.severityLabel}
+                  </b>
+                  <div style={{ color: prov.color, fontSize: 11, margin: '2px 0 4px', fontWeight: 600 }}>
+                    {i.provenance.class === 'SIMULATED' ? 'DEMO SEED (SIMULATED)' : i.status}
+                  </div>
+                  {i.description && <div>{i.description}</div>}
+                  <div style={{ color: '#94a3b8', fontSize: 11, marginTop: 4 }}>
+                    {timeAgo(i.createdAt)} · zone {i.zoneId}
+                  </div>
+                </Popup>
+              </CircleMarker>
+            )
+          })}
+
+        {layers.incidents &&
+          simIncidents.map((i) => (
+            <CircleMarker
+              key={i.id}
+              center={[i.lat, i.lon]}
+              radius={4 + i.severity * 1.6}
+              pathOptions={{ color: '#ddd6fe', weight: 2, dashArray: '3 3', fillColor: '#a78bfa', fillOpacity: 0.75 }}
+            >
+              <Popup>
+                <b>Simulated report · {i.severityLabel}</b>
+                <div style={{ color: '#a78bfa', fontSize: 11 }}>SIMULATED — scenario input, not a real report</div>
+              </Popup>
+            </CircleMarker>
+          ))}
+
+        {app.highlightIncident &&
+          (() => {
+            const i = app.incidents.find((x) => x.id === app.highlightIncident)
+            return i ? <Marker position={[i.lat, i.lon]} icon={pulseIcon('#f59e0b')} interactive={false} /> : null
+          })()}
+
+        {app.routeReq.origin && <Marker position={[app.routeReq.origin.lat, app.routeReq.origin.lon]} icon={pinIcon('origin')} />}
+        {app.routeReq.destination && (
+          <Marker position={[app.routeReq.destination.lat, app.routeReq.destination.lon]} icon={pinIcon('destination')} />
+        )}
+        {app.reportLocation && app.tab === 'report' && (
+          <Marker position={[app.reportLocation.lat, app.reportLocation.lon]} icon={pinIcon('report')} />
+        )}
+        {app.sheltersFrom && app.tab === 'shelters' && (
+          <Marker position={[app.sheltersFrom.lat, app.sheltersFrom.lon]} icon={pinIcon('shelters')} />
+        )}
+      </MapContainer>
+      <MapOverlays basemapDown={tileErrors > 8} />
+    </div>
+  )
+}
+
+function ShelterMarkers({ ranked }: { ranked: Map<string, number | undefined> }) {
+  const app = useApp()
+  const all = app.geo?.shelters ?? []
+  const hasRanking = ranked.size > 0
+  return (
+    <>
+      {all.map((s) => (
+        <Marker
+          key={s.id}
+          position={[s.lat, s.lon]}
+          icon={shelterIcon(ranked.get(s.id), hasRanking && !ranked.has(s.id))}
+          zIndexOffset={ranked.has(s.id) ? 500 : 0}
+        >
+          <Popup>
+            <b>{s.name}</b>
+            <div style={{ color: '#94a3b8', fontSize: 11 }}>{SHELTER_TYPE_LABEL[s.type] ?? s.type}</div>
+            <div style={{ color: '#f59e0b', fontSize: 11, marginTop: 4, fontWeight: 600 }}>
+              DEMONSTRATION · candidate site from OpenStreetMap, not an officially designated shelter
+            </div>
+            <div style={{ fontSize: 11, marginTop: 4 }}>Capacity: unknown · Step-free access: unknown</div>
+          </Popup>
+        </Marker>
+      ))}
+    </>
+  )
+}

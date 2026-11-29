@@ -1,0 +1,25 @@
+# secrets and local state — never commit
+.env
+.env.*
+!.env.example
+.deploy/
+backend/.localdata/
+.localdata/
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+pipeline/.cache/
+
+# node / build
+node_modules/
+frontend/dist/
+frontend/public/data/
+*.tsbuildinfo
+
+# editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

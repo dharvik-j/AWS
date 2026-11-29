@@ -118,6 +118,9 @@ def deploy_frontend(s, app_id: str, api_url: str) -> None:
     fe = ROOT / "frontend"
     env = {**os.environ, "VITE_API_URL": api_url.rstrip("/")}
     npm = "npm.cmd" if os.name == "nt" else "npm"
+    if not (fe / "node_modules").exists():
+        log("installing frontend dependencies (fresh clone)")
+        subprocess.run([npm, "ci"], cwd=fe, check=True)
     log("building frontend")
     subprocess.run([npm, "run", "build"], cwd=fe, env=env, check=True)
     buf = io.BytesIO()

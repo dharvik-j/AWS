@@ -4,6 +4,8 @@ JalRakshak is a hyperlocal flood-response decision-support platform for Indian c
 
 > Student prototype for the Techfest IIT Bombay *Campus to Cloud Hackathon sponsored by AWS*. It is decision support, not an official warning service; no route or place is guaranteed safe. In an emergency call 112.
 
+**New here? Follow [SETUP.md](SETUP.md)** to run it locally or deploy it to AWS.
+
 **Live URL:** _not yet deployed — see [Deployment](#deployment). This line is updated once the AWS deployment is verified._
 
 ## What it does

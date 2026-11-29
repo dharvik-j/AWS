@@ -99,13 +99,26 @@ Results are recorded in [TESTING.md](TESTING.md).
 
 ## Deployment
 
-One command deploys backend, frontend, seed data and runs the live end-to-end check (region `ap-south-1`):
+One command deploys backend, frontend, seed data and runs the live end-to-end check (region `ap-south-1`). It works from a fresh clone; frontend dependencies are installed automatically.
+
+**Prerequisites:** Git, Python 3.12+, Node 20+, AWS CLI v2.
+
+**AWS sign-in (once):**
+
+1. In the AWS console, IAM → Users → create `jalrakshak-deployer` with console access and the `AdministratorAccess` policy (the script refuses root credentials).
+2. Recommended: Billing → Budgets → *Zero spend budget* with your email.
+3. `aws login` and sign in as `jalrakshak-deployer` (or `aws configure` with that user's CLI access key), region `ap-south-1`.
+4. `aws sts get-caller-identity` should show `user/jalrakshak-deployer`.
+
+**Deploy:**
 
 ```powershell
 py -m pip install boto3
 py infrastructure/deploy/deploy.py --check    # confirms credentials, creates nothing
 py infrastructure/deploy/deploy.py
 ```
+
+(`python3` instead of `py` on macOS/Linux.) Redeploy from the same machine: the generated secrets and responder password live in `.deploy/`, which is not in the repository. Share the responder password privately.
 
 It needs AWS credentials in your terminal (`aws login` or `aws configure sso` with AWS CLI v2). It creates a private S3 artifact bucket, a CloudFormation stack (DynamoDB, IAM role, Lambda, Function URL, log group, alarm) and an Amplify Hosting app; secrets are generated into `.deploy/` (gitignored). Outputs (URLs) land in `.deploy/outputs.json`.
 

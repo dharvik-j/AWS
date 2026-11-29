@@ -45,7 +45,7 @@ export async function request<T>(method: string, path: string, body?: unknown, s
     })
   } catch (err) {
     if ((err as Error).name === 'AbortError') throw err
-    throw new ApiError(0, 'NETWORK', 'Cannot reach the JalRakshak server. Check your connection.')
+    throw new ApiError(0, 'NETWORK', "Couldn't reach JalRakshak. Check your internet connection and try again.")
   }
   const text = await res.text()
   let data: unknown = null

@@ -30,7 +30,7 @@ Sources evaluated and not used: IMD APIs (access by request/IP whitelisting; not
 ## Simulated and demonstration data
 
 - **Scenario simulator:** rainfall, simulated reports and closures exist only in the request; nothing is persisted. Simulated reports are placed deterministically on roads in the most susceptible zones.
-- **Demo seed:** six reports near publicly reported flooding spots, stored with `source: DEMO_SEED` and shown as SIMULATED with "demo" wording. *Reset to demo state* replaces only these; real reports are never touched.
+- **Demo seed:** six reports near publicly reported flooding spots, stored with `source: DEMO_SEED` and shown as SIMULATED with "demo" wording. *Reset demo data* replaces only these; real reports are never touched.
 - **Candidate shelters:** 52 schools, colleges and community centres from OSM, `demonstration: true`, capacity/occupancy/accessibility `null` (displayed as unknown).
 
 ## Limitations

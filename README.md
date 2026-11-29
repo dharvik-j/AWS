@@ -1,26 +1,34 @@
-# JalRakshak — From flood detection to safer decisions
+# JalRakshak
 
-JalRakshak is a hyperlocal flood-response decision-support platform for Indian cities. For a pilot corridor of Mumbai (Dadar · Sion · Kurla · BKC) it shows which zones and road segments are likely disrupted by waterlogging, lets citizens report flooding without an account, lets responders verify reports and close roads, computes flood-aware routes, ranks nearby shelters, and runs "what-if" storm scenarios on the same engine.
+*From flood detection to safer decisions.*
 
-> Student prototype for the Techfest IIT Bombay *Campus to Cloud Hackathon sponsored by AWS*. It is decision support, not an official warning service; no route or place is guaranteed safe. In an emergency call 112.
+JalRakshak shows which streets in a part of Mumbai are flooding or likely to flood, finds routes around them, and points to nearby places to shelter. It covers one pilot area — Dadar, Sion, Kurla and BKC — and runs on AWS.
 
-**New here? Follow [SETUP.md](SETUP.md)** to run it locally or deploy it to AWS.
+Anyone can report waterlogging without an account. Responders check those reports and close roads. A simulator lets you try heavier rain or more closures and see how the scores, routes and shelter list change.
 
-**Live URL:** _not yet deployed — see [Deployment](#deployment). This line is updated once the AWS deployment is verified._
+> This is an independent student project for the Techfest IIT Bombay *Campus to Cloud Hackathon sponsored by AWS*. It is not an official warning service and has no link to BMC or any government body. No route or place it shows is guaranteed safe. In an emergency, call 112.
 
-## What it does
+**Setting it up?** Follow [SETUP.md](SETUP.md). **API:** [docs/api.md](docs/api.md).
 
-| Module | What works |
+**Live URL:** _not deployed yet — see [Deployment](#deployment). We'll add it here once the live site passes its checks._
+
+## Why we built it
+
+The same Mumbai streets flood every monsoon; news reports from 2022 to 2025 name Hindmata, Gandhi Market and Sion again and again. A city-wide rain alert doesn't tell you which of those roads to avoid tonight. Reports of flooding are spread across WhatsApp groups, and navigation apps route for speed, not water. We wanted one map that answers three questions: where is it flooding, how do I get around it, and where can I go.
+
+## Features
+
+| Feature | What it does |
 |---|---|
-| Flood intelligence map | Leaflet map of 210 hexagonal zones, 9,264 real OpenStreetMap road segments, waterways, reports, closures, candidate shelters, cited historical waterlogging spots, routes; layer toggles, legend, zone detail on click |
-| Citizen reporting | Location (GPS or map pick), depth (ankle / knee / waist / above waist), category, note; validated client- and server-side; persisted; appears as **UNVERIFIED** |
-| Responder verification | Sign-in (server-side PBKDF2 + signed tokens), verify / reject queue with audit trail, live road closures, reset-to-demo-state |
-| Flood-risk engine | Explainable 0–100 disruption index per zone (rain, terrain, history, reports), LOW / MODERATE / HIGH / CRITICAL, safety overrides, confidence level, provenance, timestamp |
-| Route engine | A* over the road graph; cost = travel time × (1 + 4ρ²) + underpass penalty; closures removed; verified impassable water removed; fastest vs recommended vs alternative with explanation |
-| Shelter ranking | One Dijkstra from the user; score = access time + site exposure + route exposure + capacity + data confidence (+ step-free option); unknown capacity stays unknown; demo sites labelled |
-| Scenario simulator | Rainfall intensity and 24-h total, number/depth/status of simulated reports, road closures, reset; zones, roads, routes and shelters recompute together; everything labelled **SIMULATED** |
+| Flood map | 210 hexagonal zones and 9,264 OpenStreetMap road segments, coloured by flood score. Also shows reports, closed roads, candidate shelters, waterways and five spots with documented past flooding (each linked to its news source). Click a zone to see why it has its score. |
+| Reporting | Pick a spot (GPS or map), choose the depth (ankle / knee / waist / above waist) and what's happening, and add an optional note. Checked in the browser and on the server, saved, and shown as **unverified**. |
+| Responder tools | Sign in, verify or reject reports (each decision is logged), close and reopen roads, and reset the demo data. |
+| Flood score | A 0–100 score per zone from rainfall, low-lying ground, past flooding and reports. Shown as Low / Moderate / High / Critical, with the breakdown, a confidence level and the data sources. |
+| Routing | A* search over the road network. Each road costs its travel time, made longer by its flood risk. Closed roads, and roads where a responder confirmed deep water, are left out. The fastest route is shown alongside for comparison, with a plain explanation of the difference. |
+| Shelters | Sites ranked by travel time avoiding flooded roads, the site's own flood score, and what is known about it. Unknown capacity is shown as unknown. |
+| Simulator | Set rainfall, add simulated reports, close roads. Zones, roads, routes and shelters update together, and everything is marked **Simulation**. Nothing is saved. |
 
-Every data item carries a provenance class: LIVE, COMMUNITY_REPORTED, VERIFIED, SIMULATED, STALE, UNAVAILABLE (plus REFERENCE for static open data). See [docs/data-provenance.md](docs/data-provenance.md).
+Everything on screen is labelled as live, reported by the public, verified, simulated or demo, old (stale), unavailable, or open data. See [docs/data-provenance.md](docs/data-provenance.md).
 
 ## Architecture
 
@@ -75,7 +83,7 @@ py backend/app/local_server.py                # API on http://localhost:8000 (JS
 cd frontend; npm install; npm run dev         # web app on http://localhost:5173
 ```
 
-The generated responder password is written to `backend/.localdata/responder-credentials.txt` (gitignored). Seed the labelled demo reports from the Responder tab → *Reset to demo state*.
+The generated responder password is written to `backend/.localdata/responder-credentials.txt` (gitignored). Seed the labelled demo reports from the Responder tab → *Reset demo data*.
 
 ### Environment variables
 

@@ -120,7 +120,7 @@ class Validator:
 
     def raise_if_errors(self) -> None:
         if self.errors:
-            raise ApiError(400, "VALIDATION_ERROR", "Request failed validation.", self.errors)
+            raise ApiError(400, "VALIDATION_ERROR", "Some details need fixing: " + "; ".join(f"{e['field']} {e['issue']}" for e in self.errors[:3]) + ".", self.errors)
 
 
 def location(v: Validator, key: str) -> dict | None:

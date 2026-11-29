@@ -2,7 +2,7 @@ import { ArrowDownUp, Car, Crosshair, Footprints, LocateFixed, Navigation, Route
 import { Button, Card, cx, EmptyState, ErrorNote, Meter, ProvenanceBadge, SectionTitle, Segmented, Skeleton } from '../../components/ui'
 import { useApp } from '../../state/AppState'
 import type { LatLon, Place, RouteOption, RouteResult } from '../../types/api'
-import { km } from '../../utils/format'
+import { km, plural } from '../../utils/format'
 
 const ROLE_COLOR: Record<RouteOption['role'], string> = {
   RECOMMENDED: '#22d3ee',
@@ -22,9 +22,9 @@ export function RoutePanel() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-base font-semibold text-white">Flood-aware route planner</h2>
+        <h2 className="text-base font-semibold text-white">Plan a route</h2>
         <p className="mt-1 text-xs text-slate-400">
-          Routes avoid closed roads and verified impassable water, and trade a little time for lower flood exposure.
+          Avoids closed roads and confirmed deep water, and will take a slightly longer way to stay off roads likely to be flooded.
         </p>
       </div>
 
@@ -77,7 +77,7 @@ export function RoutePanel() {
 
       {app.isSim && (
         <p className="rounded-lg border border-dashed border-violet-400/50 bg-violet-500/10 px-3 py-2 text-xs text-violet-200">
-          Simulation active: routes use the simulated scenario. Close roads from the Simulate tab and the route recalculates.
+          You're in a simulation, so this route uses the simulated rain and closures. Close a road from the Simulate tab and the route updates.
         </p>
       )}
 
@@ -146,7 +146,7 @@ export function RouteResults({ result, loading, error, ready }: { result: RouteR
   if (!ready)
     return (
       <EmptyState icon={<RouteIcon className="h-6 w-6" />} title="Choose a start and destination">
-        Pick stations from the lists or click points on the map.
+        Choose stations from the lists, or tap two points on the map.
       </EmptyState>
     )
   if (error) return <ErrorNote>{error}</ErrorNote>
@@ -160,12 +160,12 @@ export function RouteResults({ result, loading, error, ready }: { result: RouteR
   return (
     <section className={cx('space-y-3 transition-opacity', loading && 'opacity-60')} aria-busy={loading}>
       <SectionTitle icon={<Navigation className="h-3.5 w-3.5" />} right={<ProvenanceBadge cls={result.mode === 'SIMULATED' ? 'SIMULATED' : 'LIVE'} />}>
-        Route comparison
+        Options
       </SectionTitle>
       {result.flags.includes('ALL_PATHS_BLOCKED') && (
-        <ErrorNote>Every known route crosses verified impassable water. The route shown ignores flood risk — do not use it blindly.</ErrorNote>
+        <ErrorNote>Every route we know of crosses road where a responder has confirmed deep water. The one shown ignores that — don't follow it without checking conditions first.</ErrorNote>
       )}
-      {result.flags.includes('NO_PATH') && <ErrorNote>No connected route exists with the current road closures.</ErrorNote>}
+      {result.flags.includes('NO_PATH') && <ErrorNote>The current road closures cut these two points off from each other.</ErrorNote>}
       <ul className="space-y-2">
         {result.routes.map((r) => (
           <li key={r.id}>
@@ -194,16 +194,16 @@ export function RouteResults({ result, loading, error, ready }: { result: RouteR
                 <span className="tabular w-9 text-right text-slate-200">{Math.round(r.exposure * 100)}%</span>
               </div>
               <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-400">
-                <span>High-risk: <b className="text-slate-200">{km(r.highRiskM)}</b></span>
+                <span>On high-risk roads: <b className="text-slate-200">{km(r.highRiskM)}</b></span>
                 {r.underpasses > 0 && <span>Underpasses: <b className="text-slate-200">{r.underpasses}</b></span>}
-                {r.floodBlockedSegments > 0 && <span className="text-rose-300">Crosses {r.floodBlockedSegments} impassable segment(s)</span>}
+                {r.floodBlockedSegments > 0 && <span className="text-rose-300">Goes through {plural(r.floodBlockedSegments, 'stretch', 'stretches')} with confirmed deep water</span>}
               </div>
             </button>
           </li>
         ))}
       </ul>
       <Card>
-        <SectionTitle>Why this route</SectionTitle>
+        <SectionTitle>Why we suggest this one</SectionTitle>
         <ul className="space-y-1.5 text-xs text-slate-300">
           {result.explanation.map((line, i) => (
             <li key={i} className={cx('flex gap-2', i === result.explanation.length - 1 && 'text-slate-500')}>

@@ -37,8 +37,8 @@ beforeEach(() => {
 describe('ReportPanel', () => {
   it('requires a depth before submitting', async () => {
     render(<ReportPanel />)
-    fireEvent.click(screen.getByRole('button', { name: /submit report/i }))
-    expect(await screen.findByText('Choose how deep the water is.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /send report/i }))
+    expect(await screen.findByText('Choose how deep the water is — a rough guess is fine.')).toBeInTheDocument()
     expect(createIncident).not.toHaveBeenCalled()
   })
 
@@ -46,8 +46,8 @@ describe('ReportPanel', () => {
     appStub.reportLocation = null
     render(<ReportPanel />)
     fireEvent.click(screen.getByRole('radio', { name: /knee-deep/i }))
-    fireEvent.click(screen.getByRole('button', { name: /submit report/i }))
-    expect(await screen.findByText('Choose the location of the waterlogging.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /send report/i }))
+    expect(await screen.findByText('Pick the spot on the map, or use your location, before sending.')).toBeInTheDocument()
   })
 
   it('submits a valid report and shows it as unverified', async () => {
@@ -59,10 +59,10 @@ describe('ReportPanel', () => {
     render(<ReportPanel />)
     fireEvent.click(screen.getByRole('radio', { name: /knee-deep/i }))
     fireEvent.change(screen.getByLabelText(/note/i), { target: { value: 'Water near bus stop' } })
-    fireEvent.click(screen.getByRole('button', { name: /submit report/i }))
+    fireEvent.click(screen.getByRole('button', { name: /send report/i }))
     await waitFor(() => expect(createIncident).toHaveBeenCalled())
     expect(createIncident.mock.calls[0][0]).toMatchObject({ lat: 19.0435, lon: 72.8618, severity: 2, category: 'WATERLOGGING' })
-    expect(await screen.findByText('Report received')).toBeInTheDocument()
+    expect(await screen.findByText('Report submitted')).toBeInTheDocument()
     expect(screen.getByText('Community reported')).toBeInTheDocument()
     expect(appStub.refreshLive).toHaveBeenCalled()
   })
@@ -86,7 +86,7 @@ describe('RouteResults', () => {
     render(<RouteResults result={result} loading={false} error={null} ready />)
     expect(screen.getByText('Recommended (lower flood exposure)')).toBeInTheDocument()
     expect(screen.getByText('Fastest (ignores flood risk)')).toBeInTheDocument()
-    expect(screen.getByText('Crosses 1 impassable segment(s)')).toBeInTheDocument()
+    expect(screen.getByText('Goes through 1 stretch with confirmed deep water')).toBeInTheDocument()
     expect(screen.getByText('It avoids 640 m of high-risk road.')).toBeInTheDocument()
     fireEvent.click(screen.getByText('Fastest (ignores flood risk)'))
     expect(appStub.setSelectedRoute).toHaveBeenCalledWith('A')
@@ -113,8 +113,8 @@ describe('ShelterList', () => {
     }
     render(<ShelterList result={result} loading={false} error={null} ready />)
     expect(screen.getByText('Capacity unknown')).toBeInTheDocument()
-    expect(screen.getByText('Demo · candidate')).toBeInTheDocument()
-    expect(screen.getByText('1 nearby site(s) excluded')).toBeInTheDocument()
+    expect(screen.getByText('Candidate site')).toBeInTheDocument()
+    expect(screen.getByText('1 nearby site left out')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /route here/i }))
     expect(appStub.setTab).toHaveBeenCalledWith('route')
   })

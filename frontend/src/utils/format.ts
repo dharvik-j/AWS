@@ -21,7 +21,7 @@ export const PROVENANCE_META: Record<ProvenanceClass, { label: string; color: st
   SIMULATED: { label: 'Simulated', color: '#a78bfa' },
   STALE: { label: 'Stale', color: '#fb7185' },
   UNAVAILABLE: { label: 'Unavailable', color: '#94a3b8' },
-  REFERENCE: { label: 'Reference data', color: '#94a3b8' },
+  REFERENCE: { label: 'Open data', color: '#94a3b8' },
 }
 
 export function rhoColor(rho: number): string {
@@ -66,4 +66,22 @@ export const SHELTER_TYPE_LABEL: Record<string, string> = {
   college: 'College',
   community_centre: 'Community centre',
   social_facility: 'Social facility',
+}
+
+/** "1 report", "3 reports" — avoids "report(s)" in the interface. */
+export function plural(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n === 1 ? one : many}`
+}
+
+/** Short Indian date-time, e.g. "29 Nov, 10:41 am". */
+export function dateTimeIST(iso: string | null | undefined): string {
+  if (!iso) return '—'
+  return new Date(iso).toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+    timeZone: 'Asia/Kolkata',
+  })
 }

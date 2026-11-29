@@ -16,32 +16,32 @@ export function TopBar() {
           <div className="text-[15px] font-bold tracking-tight text-white">
             Jal<span className="text-cyan-300">Rakshak</span>
           </div>
-          <div className="hidden text-[10.5px] text-slate-400 sm:block">From flood detection to safer decisions</div>
+          <div className="hidden text-[11px] text-slate-400 lg:block">From flood detection to safer decisions</div>
         </div>
       </div>
       <div className="mx-2 hidden h-7 w-px bg-line md:block" />
-      <div className="hidden min-w-0 text-xs text-slate-400 md:block">
+      <div className="hidden min-w-0 flex-1 text-xs text-slate-400 md:block">
         <div className="truncate text-slate-200">{app.meta?.pack.name ?? 'Loading pilot area…'}</div>
         <div className="text-[10.5px]">Updated {clockIST(app.isSim ? app.sim?.generatedAt : app.lastUpdated)}</div>
       </div>
       <div className="ml-auto flex items-center gap-2">
         {rain && (
-          <span className={cx('hidden items-center gap-1.5 rounded-lg border border-line bg-ink-850 px-2.5 py-1 text-xs sm:inline-flex', rainColor)}>
+          <span className={cx('hidden items-center gap-1.5 whitespace-nowrap rounded-md border border-line bg-ink-850 px-2.5 py-1 text-xs sm:inline-flex', rainColor)}>
             <CloudRain className="h-3.5 w-3.5" aria-hidden />
             {rain.intensityMmHr != null ? `${rain.intensityMmHr} mm/h` : 'Rain n/a'}
-            <span className="text-[10px] font-semibold uppercase tracking-wider opacity-80">{rainState}</span>
+            <span className="text-[11px] opacity-75">{{ LIVE: 'live', SIMULATED: 'simulated', STALE: 'old', UNAVAILABLE: 'no data' }[rainState ?? 'UNAVAILABLE']}</span>
           </span>
         )}
         {app.isSim ? (
           <button
             onClick={() => app.setTab('simulate')}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-violet-400/70 bg-violet-500/15 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-violet-200"
+            className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-violet-400/70 bg-violet-500/15 px-2.5 py-1 text-xs font-semibold text-violet-200"
           >
-            <FlaskConical className="h-3.5 w-3.5" aria-hidden /> Simulated
+            <FlaskConical className="h-3.5 w-3.5" aria-hidden /> Simulation
           </button>
         ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/40 bg-cyan-400/10 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-cyan-200">
-            <Radio className={cx('h-3.5 w-3.5', !app.liveError && 'animate-pulse')} aria-hidden /> {app.liveError ? 'Offline' : 'Live'}
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-cyan-400/40 bg-cyan-400/10 px-2.5 py-1 text-xs font-semibold text-cyan-200">
+            <Radio className="h-3.5 w-3.5" aria-hidden /> {app.liveError ? 'Offline' : 'Live'}
           </span>
         )}
         <button

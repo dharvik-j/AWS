@@ -1,29 +1,50 @@
-# Three-minute demo script
+# Demo script (3 minutes)
 
-Everything below uses features that exist in the build. Run it on the live URL with two tabs: the public app, and the same app signed in as a responder.
+Everything here is a real feature of the build. Run it on the live site with two browser tabs: the public app, and the same app signed in on the Responder tab.
 
-## Before you start (2 minutes before)
+## Two minutes before
 
-1. Responder tab → **Reset to demo state** (fresh, labelled demo reports).
-2. Open `/health` on the API once to warm the Lambda.
-3. Close any open scenario (Simulate → *Exit to live*); set the Route tab to **Drive**.
-4. Phone ready on the **Report** tab; hotspot on; backup screen recording on the desktop.
+1. Responder tab → **Reset demo data**, so the six demo reports have fresh times.
+2. Open `/health` on the API once so the Lambda is warm.
+3. If a simulation is open, Simulate → **Back to live**. Set the Route tab to **Drive**.
+4. Phone on the Report tab, hotspot on, and a screen recording of this run on the laptop in case the venue Wi-Fi fails.
 
-## Script
+## The run
 
-| Time | Do | Say |
-|---|---|---|
-| 0:00–0:25 | Show the live map: zone chips, purple demo reports near Hindmata and King's Circle, grey history diamonds; click a diamond to show the cited article | "Hindmata, Gandhi Market, Sion — the same streets flood every monsoon. Alerts cover the city; nobody tells you which road to avoid. Purple means demo data; we label everything." |
-| 0:25–0:55 | Report tab → *Pick on map* → click a road near Sion → **Knee-deep** → Submit. Show the amber marker and the feed entry. Switch to the responder tab → **Verify** | "No login, no phone number. It's unverified until a responder checks it. Verified — the zone jumps to High and nearby roads turn red for cars." |
-| 0:55–1:20 | Simulate → **Start simulation** → **Very heavy** (75 mm/h). Point at the zone counts changing | "Same engine, simulated inputs, clearly labelled. Rain is scaled by terrain, so low-lying zones climb first." |
-| 1:20–2:00 | Route → Start **Dadar East**, Destination **Kurla**. Show recommended vs fastest card. Simulate → *Close roads on the map* → click a road on the cyan route → Route tab | "The fastest route crosses impassable water; ours adds a few minutes and avoids it. Now close a road on our route — it re-plans immediately around it." |
-| 2:00–2:30 | Shelters → *From route start* → open rank 1 reasons → *Route here* | "Ranked by reachable time on the flood-penalised network, the site's own risk and data confidence. Capacity is unknown, so we say unknown. These are candidate sites, not official shelters." |
-| 2:30–3:00 | Show the architecture diagram from the README and the request id in the browser network tab (or the CloudWatch log line) | "Amplify Hosting, a Python Lambda behind a Function URL, DynamoDB for every report and verification, all in Mumbai region, no servers. Built for the people who wade through it." |
+**0:00 – 0:25 · The problem**
+*Show the live map. Click the grey diamond at Hindmata.*
 
-## Likely judge questions
+> "Every monsoon the same streets in Mumbai go under — Hindmata, Gandhi Market, Sion. These diamonds link to news reports from 2022 to 2025. A city-wide rain alert doesn't tell you which of these roads to avoid tonight. The purple dots are our demo data, and the app labels them as demo everywhere."
 
-- **How accurate is the index?** Not calibrated — it's a transparent heuristic with confidence and sources. Verified reports are the dataset to calibrate it.
-- **Why not ML?** No labelled street-level flood data exists openly for Mumbai; a model trained on our own rules would be circular.
-- **What stops fake reports?** Rate limits, unverified reports weigh less and never block roads, responder verification.
-- **Why Lambda + DynamoDB?** Spiky monsoon traffic, zero idle cost, key-based access patterns.
-- **How does it scale to other cities?** Run the city-pack builder on another bounding box; the engine is unchanged.
+**0:25 – 0:55 · Someone reports flooding**
+*On the phone: Report → Pick on map → a road near Sion → Knee-deep → Send report. On the laptop, the amber dot appears. In the responder tab: Verify.*
+
+> "No account, no phone number — just where and how deep. It shows up straight away, marked unverified. Once a responder checks it, the zone goes to High and the roads next to it turn red for cars. For someone on foot, knee-deep water is slow but passable, so it doesn't block walking routes."
+
+**0:55 – 1:20 · What if it rains harder?**
+*Simulate → Start simulation → Very heavy.*
+
+> "This is a simulation — the banner and the dashed border say so. It runs the same scoring as the live view. Rain counts for more in low-lying zones, so those turn first. Click any zone and it shows exactly which factors gave it that score."
+
+**1:20 – 2:00 · Routing around it**
+*Route → Dadar East to Kurla. Point at the two cards. Then Simulate → Close roads on the map → tap a road on the cyan route → back to Route.*
+
+> "The fastest route goes through two stretches with confirmed deep water. Ours is about five minutes longer and avoids them. Now I'll close a road on our route — it re-plans around it straight away. Under the hood that's A* over about nine thousand OpenStreetMap road segments, with flood risk added to each road's travel time."
+
+**2:00 – 2:30 · Where to go**
+*Shelters → From route start. Expand the first card. Route here.*
+
+> "These are ranked by how long it takes to reach them without crossing flooded roads, and whether the site itself is in a risky zone. We don't know their capacity, so the app says 'unknown'. They're schools and community centres from OpenStreetMap — candidate sites, not official shelters."
+
+**2:30 – 3:00 · How it's built**
+*Show the architecture diagram in the README, then a request id in the network tab.*
+
+> "The website is on Amplify. The API is one Python Lambda behind a Function URL, and every report and verification goes into DynamoDB — all in the Mumbai region, with no servers running when nobody's using it. We didn't train a model, because there's no labelled street-level flood data for Mumbai. Every verified report we collect is a step towards that dataset."
+
+## Questions we expect
+
+- **How accurate is the score?** We haven't calibrated it yet. It's a transparent rule set, it shows its confidence, and every number traces back to its inputs. Verified reports are how we'd calibrate it.
+- **Why no machine learning?** No open, labelled dataset of street-level flooding exists for Mumbai. Training on labels made from our own rules would just copy the rules.
+- **What about fake reports?** Each connection can only send a few reports in a short time. Unverified reports count for less and never close a road, and a responder can reject them.
+- **Why Lambda and DynamoDB?** Monsoon traffic comes in bursts, it costs nothing when idle, and every lookup is by key.
+- **Can it work in another city?** Run the map-data builder on a new area. The rest of the code doesn't change.

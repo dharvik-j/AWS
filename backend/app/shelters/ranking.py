@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from app.data.loader import CityPack
 from app.risk.engine import RiskState
-from app.routing.router import RoutingError, dijkstra_all, metrics, path_from_parents, snap
+from app.routing.router import dijkstra_all, metrics, path_from_parents, snap
 
 MAX_SEARCH_S = 2 * 3600
 ETA_SCALE_MIN = {"walk": 30.0, "drive": 20.0}
@@ -68,15 +68,16 @@ def rank(pack: CityPack, state: RiskState, lat: float, lon: float, mode: str, st
         access_pen = -15.0 if (step_free and sh.get("accessible") is False) else 0.0
         score = round(max(0.0, access + site + route + capacity + confidence + access_pen))
 
-        reasons = [f"{eta:.0f} min {'walk' if mode == 'walk' else 'drive'} on the lowest-exposure path ({m['lengthM']} m)"]
-        reasons.append(f"site is in a {_level(r['site'])} risk zone (index {round(r['site'])})")
+        dist = f"{m['lengthM'] / 1000:.1f} km" if m["lengthM"] >= 1000 else f"{m['lengthM']} m"
+        reasons = [f"{eta:.0f} min {'walk' if mode == 'walk' else 'drive'} ({dist}) avoiding flooded roads"]
+        reasons.append(f"the site is in a {_level(r['site'])} zone (flood score {round(r['site'])})")
         if m["highRiskM"]:
-            reasons.append(f"path includes {m['highRiskM']} m of high-risk road")
-        reasons.append("capacity unknown" if r["free"] is None else f"{r['free']} places reported free")
+            reasons.append(f"the way there includes {m['highRiskM']} m of high-risk road")
+        reasons.append("capacity unknown" if r["free"] is None else f"{r['free']} places free (reported)")
         if step_free:
             acc = sh.get("accessible")
             reasons.append("step-free access unknown" if acc is None else ("step-free access" if acc else "not step-free"))
-        reasons.append("responder-verified shelter" if verified else "candidate site from OpenStreetMap, not officially designated")
+        reasons.append("responder-verified shelter" if verified else "candidate site from OpenStreetMap, not an official shelter")
 
         results.append({
             "id": sh["id"], "name": sh["name"], "type": sh["type"], "lat": sh["lat"], "lon": sh["lon"],
@@ -106,5 +107,3 @@ def _level(score: float) -> str:
         return "Moderate"
     return "Low"
 
-
-__all__ = ["rank", "RoutingError"]

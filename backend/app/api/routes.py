@@ -29,11 +29,17 @@ def ok(body, status: int = 200) -> Response:
 def require_responder(req: Request) -> dict:
     header = req.headers.get("authorization", "")
     if not header.lower().startswith("bearer "):
-        raise ApiError(401, "UNAUTHENTICATED", "Responder sign-in required.")
+        raise ApiError(401, "UNAUTHENTICATED", "Please sign in as a responder to do this.")
     claims = auth.verify_token(header[7:].strip())
     if claims is None:
-        raise ApiError(401, "UNAUTHENTICATED", "Session expired or invalid. Sign in again.")
+        raise ApiError(401, "UNAUTHENTICATED", "Your session has expired. Please sign in again.")
     return claims
+
+
+RATE_LIMIT_MESSAGES = {
+    "report": "You've sent several reports in the last few minutes. Please wait a little before sending another.",
+    "login": "Too many sign-in attempts. Please wait a few minutes and try again.",
+}
 
 
 def rate_limit(req: Request, bucket: str, limit: int) -> None:
@@ -41,7 +47,7 @@ def rate_limit(req: Request, bucket: str, limit: int) -> None:
     window = int(time.time() // s.rate_window_s)
     if get_store().hit_rate_limit(f"{bucket}#{auth.client_key(req.source_ip)}", window, limit):
         retry = s.rate_window_s - int(time.time() % s.rate_window_s)
-        raise ApiError(429, "RATE_LIMITED", "Too many requests from this connection. Please wait and try again.",
+        raise ApiError(429, "RATE_LIMITED", RATE_LIMIT_MESSAGES.get(bucket, "Too many requests. Please wait a moment."),
                        headers={"Retry-After": str(retry)})
 
 
@@ -69,7 +75,7 @@ def zones_payload(state: RiskState) -> dict:
         "mode": state.mode,
         "generatedAt": iso(utcnow()),
         "weights": WEIGHTS_VERSION,
-        "indexNote": "Prototype disruption index (0-100), not a validated probability of flooding.",
+        "indexNote": "A prototype estimate from 0 to 100, not a measured probability of flooding.",
         "rain": rain_view(state),
         "zones": [{**z, "provenance": zone_prov} for z in state.zones],
         "roads": roads,
@@ -143,18 +149,18 @@ def create_incident(req: Request) -> Response:
     honeypot = v.text("website", 200)
     v.raise_if_errors()
     if honeypot:
-        raise ApiError(400, "VALIDATION_ERROR", "Request failed validation.")
+        raise ApiError(400, "VALIDATION_ERROR", "The report could not be accepted.")
     pack = get_pack()
     if not pack.in_bbox(lat, lon):
-        raise ApiError(422, "OUTSIDE_PILOT_AREA", "This location is outside the pilot area.")
+        raise ApiError(422, "OUTSIDE_PILOT_AREA", "That spot is outside the area JalRakshak covers (Dadar, Sion, Kurla and BKC).")
     zone_id = pack.zone_of(lat, lon)
     if zone_id is None or pack.nearest_node(lat, lon, max_m=300) is None:
-        raise ApiError(422, "OUTSIDE_NETWORK", "Reports must be within 300 m of a mapped road in the pilot area.")
+        raise ApiError(422, "OUTSIDE_NETWORK", "Please pick a spot on or near a road — this one is more than 300 m from any mapped road.")
     rate_limit(req, "report", get_settings().reports_per_window)
     item = incident_svc.create({"lat": lat, "lon": lon, "severity": severity, "category": category,
                                 "description": description}, zone_id, auth.client_key(req.source_ip))
     body = incident_svc.public_view(item)
-    body["message"] = "Thank you. Your report is visible on the map as unverified until a responder checks it."
+    body["message"] = "Report submitted. It is on the map now, marked unverified until a responder checks it."
     return ok(body, 201)
 
 
@@ -162,7 +168,7 @@ def create_incident(req: Request) -> Response:
 def get_incident(req: Request) -> Response:
     item = get_store().get_incident(req.params["id"])
     if item is None:
-        raise ApiError(404, "NOT_FOUND", "Incident not found.")
+        raise ApiError(404, "NOT_FOUND", "That report no longer exists.")
     return ok({**incident_svc.public_view(item), "audit": get_store().list_audit(item["id"])})
 
 
@@ -177,9 +183,9 @@ def verify_incident(req: Request) -> Response:
     try:
         item = incident_svc.review(req.params["id"], decision, note, claims["sub"])
     except KeyError:
-        raise ApiError(404, "NOT_FOUND", "Incident not found.")
+        raise ApiError(404, "NOT_FOUND", "That report no longer exists.")
     except ConflictError as err:
-        raise ApiError(409, "INVALID_TRANSITION", f"Incident is already {err.args[0]}; only UNVERIFIED reports can be reviewed.")
+        raise ApiError(409, "INVALID_TRANSITION", f"Someone has already reviewed this report (it is {err.args[0].lower()}).")
     return ok(incident_svc.public_view(item))
 
 
@@ -327,7 +333,7 @@ def remove_closure(req: Request) -> Response:
     except ValueError:
         raise ApiError(400, "VALIDATION_ERROR", "segmentId must be an integer.")
     if not get_store().delete_closure(sid):
-        raise ApiError(404, "NOT_FOUND", "No closure on that segment.")
+        raise ApiError(404, "NOT_FOUND", "That road is not closed.")
     return ok({"segmentId": sid, "removed": True})
 
 

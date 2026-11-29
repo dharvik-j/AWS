@@ -15,14 +15,14 @@ export function ProvenanceBadge({ prov, cls, compact }: { prov?: Provenance; cls
     <span
       title={prov?.source ?? meta.label}
       className={cx(
-        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide',
+        'inline-flex items-center gap-1 rounded border px-1.5 py-px text-[11px] font-medium',
         c === 'SIMULATED' && 'border-dashed',
       )}
       style={{ color: meta.color, borderColor: `${meta.color}66`, background: `${meta.color}14` }}
     >
       <span className="h-1.5 w-1.5 rounded-full" style={{ background: meta.color }} />
       {compact ? meta.label.split(' ')[0] : meta.label}
-      {demo && <span className="text-slate-300">· demo</span>}
+      {demo && <span className="text-slate-400">· demo</span>}
     </span>
   )
 }
@@ -77,13 +77,13 @@ export function Button({
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx('rounded-xl border border-line bg-ink-850/80 p-3.5', className)}>{children}</div>
+  return <div className={cx('rounded-lg border border-line bg-ink-850 p-3.5', className)}>{children}</div>
 }
 
 export function SectionTitle({ icon, children, right }: { icon?: ReactNode; children: ReactNode; right?: ReactNode }) {
   return (
     <div className="mb-2.5 flex items-center justify-between gap-2">
-      <h3 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+      <h3 className="flex items-center gap-2 text-[13px] font-semibold text-slate-200">
         {icon}
         {children}
       </h3>
@@ -112,7 +112,7 @@ export function Skeleton({ className }: { className?: string }) {
 
 export function EmptyState({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-line px-4 py-6 text-center">
+    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-line px-4 py-5 text-center">
       <div className="text-slate-500">{icon}</div>
       <p className="text-sm font-medium text-slate-200">{title}</p>
       {children && <div className="text-xs text-slate-400">{children}</div>}

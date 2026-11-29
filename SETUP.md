@@ -72,11 +72,11 @@ Open **http://localhost:5173**. The map, zones and roads should appear within a 
 
 1. In the app, open the **Responder** tab.
 2. Sign in with `demo-responder` and the password from `backend/.localdata/responder-credentials.txt`.
-3. Click **Reset to demo state**. Six clearly labelled demo reports appear on the map.
+3. Click **Reset demo data**. Six clearly labelled demo reports appear on the map.
 
 ### A4. Try the main flows
 
-- **Report** tab → *Pick on map* → choose a depth → *Submit report* (appears as UNVERIFIED).
+- **Report** tab → *Pick on map* → choose a depth → *Send report* (appears as UNVERIFIED).
 - **Responder** tab → *Verify* it → the zone's index rises.
 - **Simulate** tab → *Start simulation* → *Very heavy*.
 - **Route** tab → Start *Dadar East*, Destination *Kurla*, *Drive*.

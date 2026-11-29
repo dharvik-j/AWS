@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer } from 'react-leaflet'
 import { useApp } from '../state/AppState'
 import type { RouteOption } from '../types/api'
-import { CATEGORY_LABEL, PROVENANCE_META, SHELTER_TYPE_LABEL, timeAgo } from '../utils/format'
+import { CATEGORY_LABEL, dateTimeIST, PROVENANCE_META, SHELTER_TYPE_LABEL, timeAgo } from '../utils/format'
 import { historyIcon, pinIcon, pulseIcon, shelterIcon } from './icons'
 import { MapOverlays } from './MapOverlays'
 import { CLOSURE_PICKS, MapController, POINT_PICKS, RoadsLayer, WaterwaysLayer, ZonesLayer } from './VectorLayers'
@@ -79,7 +79,7 @@ export function FloodMap() {
                 <Popup>
                   <b>{r.label}</b>
                   <br />
-                  {r.etaMin} min · {(r.lengthM / 1000).toFixed(1)} km · exposure {Math.round(r.exposure * 100)}%
+                  {r.etaMin} min · {(r.lengthM / 1000).toFixed(1)} km · {Math.round(r.exposure * 100)}% average flood risk
                 </Popup>
               </Polyline>,
             ]
@@ -91,7 +91,7 @@ export function FloodMap() {
               <Popup>
                 <b>{h.name}</b>
                 <div style={{ color: PROVENANCE_META.REFERENCE.color, fontSize: 11, margin: '2px 0 6px' }}>
-                  HISTORICAL · publicly reported waterlogging · approximate location
+                  Flooded here before, according to the news reports below. Location is approximate.
                 </div>
                 {h.sources.map((s) => (
                   <div key={s.url}>
@@ -127,11 +127,11 @@ export function FloodMap() {
                     {CATEGORY_LABEL[i.category] ?? i.category} · {i.severityLabel}
                   </b>
                   <div style={{ color: prov.color, fontSize: 11, margin: '2px 0 4px', fontWeight: 600 }}>
-                    {i.provenance.class === 'SIMULATED' ? 'DEMO SEED (SIMULATED)' : i.status}
+                    {i.provenance.class === 'SIMULATED' ? 'Demo data, not a real report' : { UNVERIFIED: 'Not yet checked', VERIFIED: 'Checked by a responder', REJECTED: 'Rejected' }[i.status]}
                   </div>
                   {i.description && <div>{i.description}</div>}
                   <div style={{ color: '#94a3b8', fontSize: 11, marginTop: 4 }}>
-                    {timeAgo(i.createdAt)} · zone {i.zoneId}
+                    {dateTimeIST(i.createdAt)} ({timeAgo(i.createdAt)}) · zone {i.zoneId}
                   </div>
                 </Popup>
               </CircleMarker>
@@ -148,7 +148,7 @@ export function FloodMap() {
             >
               <Popup>
                 <b>Simulated report · {i.severityLabel}</b>
-                <div style={{ color: '#a78bfa', fontSize: 11 }}>SIMULATED — scenario input, not a real report</div>
+                <div style={{ color: '#a78bfa', fontSize: 11 }}>Part of your simulation, not a real report</div>
               </Popup>
             </CircleMarker>
           ))}
@@ -192,9 +192,9 @@ function ShelterMarkers({ ranked }: { ranked: Map<string, number | undefined> })
             <b>{s.name}</b>
             <div style={{ color: '#94a3b8', fontSize: 11 }}>{SHELTER_TYPE_LABEL[s.type] ?? s.type}</div>
             <div style={{ color: '#f59e0b', fontSize: 11, marginTop: 4, fontWeight: 600 }}>
-              DEMONSTRATION · candidate site from OpenStreetMap, not an officially designated shelter
+              Candidate site from OpenStreetMap — not an official shelter
             </div>
-            <div style={{ fontSize: 11, marginTop: 4 }}>Capacity: unknown · Step-free access: unknown</div>
+            <div style={{ fontSize: 11, marginTop: 4 }}>Capacity and step-free access not known</div>
           </Popup>
         </Marker>
       ))}

@@ -23,7 +23,7 @@ Rain alerts cover the whole city. Waterlogging reports are scattered across What
 
 ## How it works
 
-1. **Map:** a dark command-style map of the pilot corridor (Dadar · Sion · Kurla · BKC) with 210 zones, 9,264 real road segments, reports, closures, candidate shelters and cited historical flooding spots.
+1. **Map:** a map of the pilot corridor (Dadar · Sion · Kurla · BKC) with 210 zones, 9,264 real road segments, reports, closures, candidate shelters and cited historical flooding spots.
 2. **Report:** a citizen picks a spot, chooses depth with body-height pictograms (ankle / knee / waist / above waist) and submits. It appears immediately as *unverified*.
 3. **Verify:** a signed-in responder verifies or rejects it; verified reports weigh more and can mark nearby roads impassable.
 4. **Score:** every zone gets an explainable 0–100 disruption index from rainfall, terrain, flood history and reports, with a confidence level and its sources.
@@ -31,13 +31,13 @@ Rain alerts cover the whole city. Waterlogging reports are scattered across What
 6. **Shelter:** nearby sites are ranked by reachable travel time, the site's own risk, route exposure, capacity and data confidence — unknown capacity stays "unknown".
 7. **Simulate:** the same engine runs on hypothetical rain, reports and closures, clearly marked SIMULATED.
 
-## What is new
+## What's different
 
-- **Flood-aware, mode-aware routing:** knee-deep water blocks a road for cars but not for pedestrians; underpasses get a rain penalty; flyovers a reduced risk.
-- **Provenance on everything:** LIVE, COMMUNITY REPORTED, VERIFIED, SIMULATED, STALE, UNAVAILABLE — never a silent substitution.
-- **Explainability by design:** every number on screen can be traced to its inputs.
-- **Same engine for live and simulation:** the demo is computation, not animation.
-- **A path to real ML:** verified reports become the labelled street-level dataset Indian cities lack today. We deliberately did not ship an ML model trained on invented labels.
+- **Routes that know about water:** knee-deep water closes a road to cars but not to people walking; underpasses are treated as riskier in rain and flyovers as safer.
+- **Every item says where it came from:** live, reported, verified, simulated or demo, stale or unavailable. If live rain can't be fetched, the app says so instead of quietly showing something else.
+- **Scores you can check:** click a zone and you see exactly how much rain, terrain, past flooding and reports each added.
+- **The simulator runs the real calculations:** what you see in a simulated storm is computed, not a pre-made animation.
+- **Honest about ML:** we didn't ship a model, because there's no labelled street-level flood data to train one on. Each verified report is a record of where and how deep the water was — the dataset a model would need.
 
 ## Potential impact (what we would measure)
 

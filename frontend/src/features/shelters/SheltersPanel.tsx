@@ -2,13 +2,13 @@ import { Crosshair, House, LocateFixed, Navigation } from 'lucide-react'
 import { Button, Card, cx, EmptyState, ErrorNote, Meter, ProvenanceBadge, SectionTitle, Skeleton } from '../../components/ui'
 import { useApp } from '../../state/AppState'
 import type { Shelter, ShelterResult } from '../../types/api'
-import { km, SHELTER_TYPE_LABEL } from '../../utils/format'
+import { km, plural, SHELTER_TYPE_LABEL } from '../../utils/format'
 
 const EXCLUSION_TEXT: Record<string, string> = {
   FULL: 'reported full',
   CLOSED: 'closed',
-  NO_UNBLOCKED_PATH: 'no path avoiding closures and impassable water',
-  SITE_CRITICAL: 'site is in a Critical-risk zone',
+  NO_UNBLOCKED_PATH: "can't be reached without crossing a closed or flooded road",
+  SITE_CRITICAL: 'the site itself is in a Critical zone',
   NOT_ON_ROAD_NETWORK: 'not reachable on the mapped road network',
 }
 
@@ -22,11 +22,11 @@ export function SheltersPanel() {
       <div>
         <h2 className="text-base font-semibold text-white">Nearby shelters</h2>
         <p className="mt-1 text-xs text-slate-400">
-          Ranked by travel time on the flood-penalised road network, the shelter site's own flood risk, route exposure, capacity and data confidence.
+          Ranked by how long it takes to get there avoiding flooded roads, whether the site itself is in a risky zone, and what we know about it.
         </p>
       </div>
       <p className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs text-amber-100">
-        <b>Demonstration data.</b> These are candidate sites (schools, colleges, community centres) from OpenStreetMap — not officially designated shelters. Capacity and accessibility are unknown unless a responder records them.
+        <b>These are not official shelters.</b> They are schools, colleges and community centres from OpenStreetMap, used here to demonstrate ranking. Capacity and wheelchair access are unknown.
       </p>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="secondary" onClick={locate}>
@@ -55,7 +55,7 @@ export function ShelterList({ result, loading, error, ready }: { result: Shelter
   if (!ready)
     return (
       <EmptyState icon={<House className="h-6 w-6" />} title="Choose where to search from">
-        Use your location or click a point on the map.
+        Use your location, or tap a point on the map.
       </EmptyState>
     )
   if (error) return <ErrorNote>{error}</ErrorNote>
@@ -72,8 +72,8 @@ export function ShelterList({ result, loading, error, ready }: { result: Shelter
   }
   return (
     <section className={cx('space-y-2', loading && 'opacity-60')} aria-busy={loading}>
-      <SectionTitle right={<ProvenanceBadge cls={result.mode === 'SIMULATED' ? 'SIMULATED' : 'LIVE'} />}>Ranked shelters</SectionTitle>
-      {result.shelters.length === 0 && <ErrorNote>No reachable shelter found from this point.</ErrorNote>}
+      <SectionTitle right={<ProvenanceBadge cls={result.mode === 'SIMULATED' ? 'SIMULATED' : 'LIVE'} />}>Closest suitable sites</SectionTitle>
+      {result.shelters.length === 0 && <ErrorNote>No site can be reached from here without crossing a closed or flooded road.</ErrorNote>}
       <ol className="space-y-2">
         {result.shelters.map((s) => (
           <li key={s.id}>
@@ -95,16 +95,16 @@ export function ShelterList({ result, loading, error, ready }: { result: Shelter
                     <span className="tabular text-sm font-semibold text-cyan-200">{s.score}</span>
                   </div>
                   <div className="text-[11px] text-slate-500">
-                    {SHELTER_TYPE_LABEL[s.type] ?? s.type} · {s.etaMin} min · {km(s.distanceM)}
+                    {SHELTER_TYPE_LABEL[s.type] ?? s.type} · {s.etaMin < 1 ? '< 1' : Math.round(s.etaMin)} min · {km(s.distanceM)}
                   </div>
                   <div className="mt-2">
                     <Meter value={s.score / 100} color="#22d3ee" label="Suitability score" />
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {s.demonstration && (
-                      <span className="rounded-full border border-amber-400/50 px-2 py-0.5 text-[10px] font-semibold uppercase text-amber-200">Demo · candidate</span>
+                      <span className="rounded border border-amber-400/50 px-1.5 py-px text-[11px] text-amber-200">Candidate site</span>
                     )}
-                    <span className="rounded-full border border-line px-2 py-0.5 text-[10px] text-slate-300">
+                    <span className="rounded border border-line px-1.5 py-px text-[11px] text-slate-300">
                       {s.capacity == null ? 'Capacity unknown' : `${Math.max(0, s.capacity - (s.occupancy ?? 0))} free of ${s.capacity}`}
                     </span>
                     {s.provenance.class === 'SIMULATED' && <ProvenanceBadge cls="SIMULATED" />}
@@ -125,7 +125,7 @@ export function ShelterList({ result, loading, error, ready }: { result: Shelter
       </ol>
       {result.excluded.length > 0 && (
         <details className="text-xs text-slate-400">
-          <summary className="cursor-pointer text-slate-300">{result.excluded.length} nearby site(s) excluded</summary>
+          <summary className="cursor-pointer text-slate-300">{plural(result.excluded.length, 'nearby site')} left out</summary>
           <ul className="mt-1 space-y-0.5">
             {result.excluded.map((e) => (
               <li key={e.id}>

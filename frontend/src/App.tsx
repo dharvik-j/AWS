@@ -45,7 +45,7 @@ function Shell() {
         <main className="relative h-[50vh] shrink-0 lg:h-auto lg:flex-1" aria-label="Flood intelligence map">
           {app.bootError ? (
             <div className="flex h-full items-center justify-center p-6">
-              <ErrorNote onRetry={() => window.location.reload()}>Could not load map data: {app.bootError}</ErrorNote>
+              <ErrorNote onRetry={() => window.location.reload()}>The map data didn't load ({app.bootError}). Check your connection and reload.</ErrorNote>
             </div>
           ) : !app.meta || !app.geo ? (
             <MapLoading />
@@ -91,7 +91,8 @@ function Shell() {
             {app.tab === 'responder' && <ResponderPanel />}
           </div>
           <footer className="shrink-0 border-t border-line px-4 py-2 text-[10.5px] leading-snug text-slate-500">
-            Student prototype for decision support — not an official warning service and no route or place is guaranteed safe. In an emergency call <b className="text-slate-300">112</b> and follow official instructions.
+            <span className="lg:hidden">Student prototype, not an official warning service. Emergency: <b className="text-slate-300">112</b></span>
+            <span className="hidden lg:inline">An independent student prototype, not an official warning service. No route or place shown here is guaranteed safe. In an emergency, call <b className="text-slate-300">112</b>.</span>
           </footer>
         </aside>
       </div>
@@ -104,7 +105,7 @@ function MapLoading() {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 bg-ink-950 text-sm text-slate-400">
       <Loader2 className="h-6 w-6 animate-spin text-cyan-400" aria-hidden />
-      Loading pilot-area geography…
+      Loading the map…
     </div>
   )
 }

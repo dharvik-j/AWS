@@ -38,7 +38,7 @@ export function ReportPanel() {
 
   const useMyLocation = () => {
     if (!navigator.geolocation) {
-      setError('Location is not available in this browser. Pick the spot on the map instead.')
+      setError("This browser can't share your location. Pick the spot on the map instead.")
       return
     }
     setLocating(true)
@@ -50,7 +50,7 @@ export function ReportPanel() {
       },
       () => {
         setLocating(false)
-        setError('Could not get your location. Pick the spot on the map instead.')
+        setError("Couldn't get your location (permission may be off). Pick the spot on the map instead.")
       },
       { enableHighAccuracy: true, timeout: 8000 },
     )
@@ -59,9 +59,9 @@ export function ReportPanel() {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     const errs: Record<string, string> = {}
-    if (!loc) errs.location = 'Choose the location of the waterlogging.'
-    if (!severity) errs.severity = 'Choose how deep the water is.'
-    if (description.length > 280) errs.description = 'Keep the note under 280 characters.'
+    if (!loc) errs.location = 'Pick the spot on the map, or use your location, before sending.'
+    if (!severity) errs.severity = 'Choose how deep the water is — a rough guess is fine.'
+    if (description.length > 280) errs.description = 'The note can be up to 280 characters.'
     setFieldErrors(errs)
     if (Object.keys(errs).length || !loc || !severity) return
     setSubmitting(true)
@@ -77,9 +77,9 @@ export function ReportPanel() {
       setDescription('')
     } catch (err) {
       if (err instanceof ApiError && err.details.length) {
-        setFieldErrors(Object.fromEntries(err.details.map((d) => [d.field, d.issue])))
+        setFieldErrors(Object.fromEntries(err.details.map((d) => [d.field === 'lat' || d.field === 'lon' ? 'location' : d.field, d.issue])))
       }
-      setError(err instanceof ApiError ? err.message : 'Could not submit the report.')
+      setError(err instanceof ApiError ? err.message : "Your report didn't go through. Please try again.")
     } finally {
       setSubmitting(false)
     }
@@ -92,7 +92,7 @@ export function ReportPanel() {
           <div className="flex items-start gap-3">
             <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-400" />
             <div className="space-y-2">
-              <p className="text-sm font-semibold text-white">Report received</p>
+              <p className="text-sm font-semibold text-white">Report submitted</p>
               <p className="text-xs text-slate-300">{done.message}</p>
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
                 <ProvenanceBadge prov={done.provenance} /> {done.severityLabel} · zone {done.zoneId}
@@ -101,7 +101,7 @@ export function ReportPanel() {
           </div>
         </Card>
         <Button variant="secondary" onClick={() => setDone(null)}>
-          Report another location
+          Report another spot
         </Button>
       </div>
     )
@@ -110,15 +110,15 @@ export function ReportPanel() {
   return (
     <form onSubmit={submit} className="space-y-5" noValidate>
       <div>
-        <h2 className="text-base font-semibold text-white">Report waterlogging</h2>
+        <h2 className="text-base font-semibold text-white">Report flooding on a road</h2>
         <p className="mt-1 flex items-start gap-1.5 text-xs text-slate-400">
           <ShieldCheck className="mt-px h-3.5 w-3.5 shrink-0 text-emerald-400" />
-          No name, phone number or login needed. Your report and its location are shown publicly as unverified until a responder checks it.
+          No name, phone number or account needed. Your report and its location are public, marked unverified until a responder checks it.
         </p>
       </div>
 
       <fieldset>
-        <legend className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">1 · Location</legend>
+        <legend className="mb-2 text-[13px] font-semibold text-slate-200">Where is it?</legend>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="secondary" size="sm" onClick={useMyLocation} loading={locating}>
             <LocateFixed className="h-3.5 w-3.5" /> Use my location
@@ -129,7 +129,7 @@ export function ReportPanel() {
             size="sm"
             onClick={() => app.setPickMode(app.pickMode === 'report' ? null : 'report')}
           >
-            <Crosshair className="h-3.5 w-3.5" /> {app.pickMode === 'report' ? 'Click on the map…' : 'Pick on map'}
+            <Crosshair className="h-3.5 w-3.5" /> {app.pickMode === 'report' ? 'Now tap the map…' : 'Pick on map'}
           </Button>
         </div>
         <p className="tabular mt-2 text-xs text-slate-300">
@@ -139,7 +139,7 @@ export function ReportPanel() {
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">2 · How deep is the water?</legend>
+        <legend className="mb-2 text-[13px] font-semibold text-slate-200">How deep is the water?</legend>
         <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Water depth">
           {SEVERITIES.map((s) => (
             <button
@@ -149,7 +149,7 @@ export function ReportPanel() {
               aria-checked={severity === s.value}
               onClick={() => setSeverity(s.value)}
               className={cx(
-                'flex flex-col items-center gap-1 rounded-xl border px-1 py-2 text-center transition-colors',
+                'flex flex-col items-center gap-1 rounded-lg border px-1 py-2 text-center transition-colors',
                 severity === s.value ? 'border-cyan-300 bg-cyan-400/10' : 'border-line bg-ink-850 hover:border-ink-600',
               )}
             >
@@ -163,7 +163,7 @@ export function ReportPanel() {
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">3 · What is happening?</legend>
+        <legend className="mb-2 text-[13px] font-semibold text-slate-200">What's happening?</legend>
         <div className="flex flex-wrap gap-1.5">
           {Object.entries(CATEGORY_LABEL).map(([k, label]) => (
             <button
@@ -172,7 +172,7 @@ export function ReportPanel() {
               aria-pressed={category === k}
               onClick={() => setCategory(k)}
               className={cx(
-                'rounded-full border px-3 py-1 text-xs transition-colors',
+                'rounded-md border px-2.5 py-1 text-xs transition-colors',
                 category === k ? 'border-cyan-300 bg-cyan-400/10 text-cyan-100' : 'border-line text-slate-300 hover:border-ink-600',
               )}
             >
@@ -198,7 +198,7 @@ export function ReportPanel() {
 
       {error && <ErrorNote>{error}</ErrorNote>}
       <Button type="submit" loading={submitting} className="w-full">
-        <Send className="h-4 w-4" /> Submit report
+        <Send className="h-4 w-4" /> Send report
       </Button>
     </form>
   )

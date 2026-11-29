@@ -11,17 +11,17 @@ const LAYER_LABELS: Record<LayerKey, string> = {
   incidents: 'Reports',
   shelters: 'Shelters',
   routes: 'Routes',
-  history: 'Historical spots',
+  history: 'Past flooding',
   waterways: 'Waterways',
 }
 
 const PICK_TEXT: Record<string, string> = {
-  origin: 'Click the map to set the start point',
-  destination: 'Click the map to set the destination',
-  report: 'Click the map where you see waterlogging',
-  shelters: 'Click the map to search shelters from that point',
-  simClosure: 'SIMULATION · click road segments to close or reopen them',
-  liveClosure: 'RESPONDER · click a road segment to close it (saved for everyone)',
+  origin: 'Tap the map to set where you start',
+  destination: 'Tap the map to set where you are going',
+  report: 'Tap the spot where the water is',
+  shelters: 'Tap the map to search for shelters from there',
+  simClosure: 'Simulation: tap a road to close it, tap again to reopen',
+  liveClosure: 'Tap a road to close it for everyone',
 }
 
 export function MapOverlays({ basemapDown }: { basemapDown: boolean }) {
@@ -40,15 +40,15 @@ export function MapOverlays({ basemapDown }: { basemapDown: boolean }) {
       {/* top-left: zone summary */}
       <div className="absolute left-14 top-3 z-[600] flex flex-wrap items-center gap-1.5">
         {app.isSim && (
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-violet-400/60 bg-violet-500/20 px-2.5 py-1.5 text-xs font-bold uppercase tracking-wider text-violet-200 backdrop-blur">
-            <FlaskConical className="h-3.5 w-3.5" aria-hidden /> Simulated scenario
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-violet-400/60 bg-ink-900/90 px-2.5 py-1.5 text-xs font-semibold text-violet-200">
+            <FlaskConical className="h-3.5 w-3.5" aria-hidden /> Simulation — not real conditions
           </span>
         )}
         {summary &&
           levels.map((l) => (
             <span
               key={l}
-              className="tabular inline-flex items-center gap-1.5 rounded-lg border border-line bg-ink-900/85 px-2 py-1.5 text-xs text-slate-200 backdrop-blur"
+              className="tabular inline-flex items-center gap-1.5 rounded-md border border-line bg-ink-900/90 px-2 py-1.5 text-xs text-slate-200"
               title={`${summary[l]} zones at ${LEVEL_LABEL[l]} risk`}
             >
               <span className="h-2.5 w-2.5 rounded-sm" style={{ background: LEVEL_COLOR[l] }} />
@@ -60,7 +60,7 @@ export function MapOverlays({ basemapDown }: { basemapDown: boolean }) {
 
       {/* pick-mode banner */}
       {app.pickMode && (
-        <div className="absolute bottom-6 left-1/2 z-[650] flex -translate-x-1/2 items-center gap-2 rounded-full border border-cyan-300/50 bg-ink-900/95 px-4 py-2 text-xs font-medium text-cyan-100 shadow-xl">
+        <div className="absolute bottom-6 left-1/2 z-[650] flex -translate-x-1/2 items-center gap-2 rounded-md border border-cyan-300/50 bg-ink-900/95 px-3.5 py-2 text-xs font-medium text-cyan-100 shadow-lg">
           <Crosshair className="h-4 w-4 text-cyan-300" aria-hidden />
           {PICK_TEXT[app.pickMode]}
           <button onClick={() => app.setPickMode(null)} className="ml-1 rounded-full p-0.5 text-slate-400 hover:bg-ink-700 hover:text-white" aria-label="Cancel">
@@ -71,15 +71,15 @@ export function MapOverlays({ basemapDown }: { basemapDown: boolean }) {
 
       {basemapDown && (
         <div className="absolute left-1/2 top-14 z-[600] -translate-x-1/2 rounded-lg border border-amber-400/40 bg-ink-900/95 px-3 py-1.5 text-xs text-amber-200">
-          Basemap tiles unavailable — risk zones, roads and markers still work.
+          Background map didn't load. Zones, roads and reports still work.
         </div>
       )}
 
       {/* bottom-left: legend + layers */}
-      <div className="absolute bottom-6 left-3 z-[600] w-56 rounded-xl border border-line bg-ink-900/92 text-xs text-slate-300 shadow-2xl backdrop-blur">
+      <div className="absolute bottom-6 left-3 z-[600] w-56 rounded-lg border border-line bg-ink-900/95 text-xs text-slate-300 shadow-lg">
         <div className={cx('flex items-center justify-between px-3 py-2', legendOpen && 'border-b border-line')}>
           <button
-            className="font-semibold uppercase tracking-wider text-slate-400 hover:text-slate-200"
+            className="font-semibold text-slate-300 hover:text-white"
             onClick={() => setLegendOpen((o) => !o)}
             aria-expanded={legendOpen}
           >
@@ -110,7 +110,7 @@ export function MapOverlays({ basemapDown }: { basemapDown: boolean }) {
         ) : (
           <div className="space-y-2 px-3 py-2">
             <div>
-              <div className="mb-1 text-[10px] uppercase tracking-wider text-slate-500">Zone disruption index</div>
+              <div className="mb-1 text-[11px] text-slate-500">Zone flood score (0–100)</div>
               <div className="flex overflow-hidden rounded">
                 {(['LOW', 'MODERATE', 'HIGH', 'CRITICAL'] as Level[]).map((l) => (
                   <div key={l} className="flex-1 py-0.5 text-center text-[10px] font-semibold text-ink-950" style={{ background: LEVEL_COLOR[l] }}>
@@ -120,13 +120,13 @@ export function MapOverlays({ basemapDown }: { basemapDown: boolean }) {
               </div>
             </div>
             <LegendRow swatch={<Line color="#ef4444" dash />} label="Closed road" />
-            <LegendRow swatch={<Line color="#ef4444" />} label="Impassable (verified water)" />
+            <LegendRow swatch={<Line color="#ef4444" />} label="Confirmed deep water" />
             <LegendRow swatch={<Line color="#22d3ee" thick />} label="Recommended route" />
-            <LegendRow swatch={<Line color="#f59e0b" dash />} label="Fastest (ignores floods)" />
+            <LegendRow swatch={<Line color="#f59e0b" dash />} label="Fastest, ignores flooding" />
             <LegendRow swatch={<Dot color="#f59e0b" />} label="Community report" />
             <LegendRow swatch={<Dot color="#10b981" ring />} label="Verified report" />
-            <LegendRow swatch={<Dot color="#a78bfa" />} label="Simulated / demo" />
-            <LegendRow swatch={<span className="h-3 w-3 rotate-45 border-2 border-slate-400 bg-ink-900" />} label="Historical spot" />
+            <LegendRow swatch={<Dot color="#a78bfa" />} label="Simulated or demo" />
+            <LegendRow swatch={<span className="h-3 w-3 rotate-45 border-2 border-slate-400 bg-ink-900" />} label="Has flooded before" />
             <LegendRow swatch={<span className="h-3 w-2.5 rounded-b-full rounded-t-sm bg-teal-400" />} label="Candidate shelter" />
           </div>
         )}

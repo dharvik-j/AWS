@@ -100,7 +100,7 @@ export function useApp(): AppStateValue {
 
 function message(err: unknown): string {
   if (err instanceof ApiError) return err.message
-  return (err as Error)?.message || 'Something went wrong.'
+  return (err as Error)?.message || 'Something went wrong. Please try again.'
 }
 
 const isAbort = (e: unknown) => (e as Error)?.name === 'AbortError'
@@ -343,7 +343,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         api
           .addClosure(segmentId, 'Closed by responder')
           .then(() => {
-            setNotice('Road closure saved. Routes are recalculating.')
+            setNotice('Road closed. Routes now avoid it for everyone.')
             refreshLive()
           })
           .catch((e) => setNotice(message(e)))

@@ -80,7 +80,7 @@ export function ZonesLayer({ geo, view, visible }: { geo: StaticGeo; view: Zones
           const { view: v, visible: vis } = latest.current
           if (!vis) return
           const z = v?.zones.find((x) => x.id === feature.properties.id)
-          const text = z ? `<b>${z.name}</b> · ${feature.properties.id}<br/>Index <b>${z.score}</b> · ${z.level}` : feature.properties.name
+          const text = z ? `<b>${z.name}</b> · ${feature.properties.id}<br/>Flood score <b>${z.score}</b> · ${z.level.toLowerCase()}` : feature.properties.name
           lyr.bindTooltip(text, { sticky: true, direction: 'top', opacity: 1 }).openTooltip()
         })
         lyr.on('mouseout', () => lyr.closeTooltip())
@@ -146,7 +146,7 @@ export function RoadsLayer({ geo, view, visible }: { geo: StaticGeo; view: Zones
           L.popup()
             .setLatLng(e.latlng)
             .setContent(
-              `<b>${f.properties.name || 'Unnamed road'}</b><br/><span style="color:#94a3b8">Segment ${f.id} · ${f.properties.hw}${f.properties.up ? ' · underpass' : ''}${f.properties.br ? ' · bridge/flyover' : ''}</span><br/>Flood risk on segment: <b>${rho}%</b>${closed ? '<br/><b style="color:#f87171">Closed</b>' : ''}${st && (st[2] || st[3]) && !closed ? '<br/><b style="color:#f87171">Verified impassable water nearby</b>' : ''}`,
+              `<b>${f.properties.name || 'Unnamed road'}</b><br/><span style="color:#94a3b8">Segment ${f.id} · ${f.properties.hw}${f.properties.up ? ' · underpass' : ''}${f.properties.br ? ' · bridge/flyover' : ''}</span><br/>Flood risk here: <b>${rho}%</b>${closed ? '<br/><b style="color:#f87171">Closed</b>' : ''}${st && (st[2] || st[3]) && !closed ? '<br/><b style="color:#f87171">Responder confirmed deep water nearby</b>' : ''}`,
             )
             .openOn(map)
         })

@@ -24,7 +24,7 @@ function LoginForm() {
     try {
       await app.login(username.trim(), password)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Sign-in failed.')
+      setError(err instanceof ApiError ? err.message : "Couldn't sign in. Please try again.")
     } finally {
       setLoading(false)
     }
@@ -35,7 +35,7 @@ function LoginForm() {
         <h2 className="flex items-center gap-2 text-base font-semibold text-white">
           <ShieldCheck className="h-4 w-4 text-emerald-400" /> Responder sign-in
         </h2>
-        <p className="mt-1 text-xs text-slate-400">For ward control-room staff and authorised volunteers who verify reports and manage road closures.</p>
+        <p className="mt-1 text-xs text-slate-400">For ward control-room staff and volunteers who check reports and close roads. Accounts are set up by the team.</p>
       </div>
       <div className="space-y-3">
         <div>
@@ -68,7 +68,7 @@ function Console() {
 
   const handleAuthError = (e: unknown) => {
     if (e instanceof ApiError && e.status === 401) app.logout()
-    setError(e instanceof ApiError ? e.message : 'Action failed.')
+    setError(e instanceof ApiError ? e.message : "That didn't work. Please try again.")
   }
 
   const review = async (i: Incident, decision: 'VERIFIED' | 'REJECTED') => {
@@ -101,7 +101,7 @@ function Console() {
     setBusy('reset')
     try {
       const r = await api.resetDemo()
-      app.setNotice(`Demo state restored: ${r.seeded} labelled demo reports re-seeded. Real reports were not changed.`)
+      app.setNotice(`${r.seeded} demo reports restored. Real reports weren't changed.`)
       app.refreshLive()
     } catch (e) {
       handleAuthError(e)
@@ -124,9 +124,9 @@ function Console() {
       {error && <ErrorNote>{error}</ErrorNote>}
 
       <section>
-        <SectionTitle>Verification queue ({queue.length})</SectionTitle>
+        <SectionTitle>Waiting for a check ({queue.length})</SectionTitle>
         {queue.length === 0 ? (
-          <EmptyState icon={<Check className="h-6 w-6" />} title="No unverified reports">New citizen reports will appear here.</EmptyState>
+          <EmptyState icon={<Check className="h-6 w-6" />} title="Nothing to check">New reports from the public show up here.</EmptyState>
         ) : (
           <ul className="space-y-2">
             {queue.map((i) => (
@@ -136,13 +136,13 @@ function Console() {
                     <div className="text-sm font-medium text-white">{CATEGORY_LABEL[i.category] ?? i.category} · {i.severityLabel}</div>
                     <div className="text-[11px] text-slate-400">
                       {app.view?.zones.find((z) => z.id === i.zoneId)?.name ?? i.zoneId} · {timeAgo(i.createdAt)}
-                      {i.source === 'DEMO_SEED' && ' · demo seed'}
+                      {i.source === 'DEMO_SEED' && ' · demo data'}
                     </div>
                     {i.description && <div className="mt-1 text-xs text-slate-300">“{i.description}”</div>}
                   </button>
                   <input
                     aria-label="Review note"
-                    placeholder="Note (e.g. confirmed by ward office)"
+                    placeholder="Note, e.g. confirmed with ward office"
                     value={notes[i.id] ?? ''}
                     onChange={(e) => setNotes({ ...notes, [i.id]: e.target.value })}
                     maxLength={280}
@@ -164,9 +164,9 @@ function Console() {
       </section>
 
       <Card>
-        <SectionTitle icon={<Construction className="h-3.5 w-3.5" />}>Live road closures ({closures.length})</SectionTitle>
+        <SectionTitle icon={<Construction className="h-3.5 w-3.5" />}>Closed roads ({closures.length})</SectionTitle>
         <Button size="sm" className="w-full" variant={app.pickMode === 'liveClosure' ? 'primary' : 'secondary'} onClick={() => app.setPickMode(app.pickMode === 'liveClosure' ? null : 'liveClosure')}>
-          {app.pickMode === 'liveClosure' ? 'Done — stop closing roads' : 'Close a road on the map'}
+          {app.pickMode === 'liveClosure' ? 'Done' : 'Close a road on the map'}
         </Button>
         <ul className="mt-2 space-y-1">
           {closures.map((c) => (
@@ -178,14 +178,14 @@ function Console() {
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-[11px] text-slate-500">Closures apply to every user's live routes immediately.</p>
+        <p className="mt-2 text-[11px] text-slate-500">Closures take effect for everyone straight away.</p>
       </Card>
 
       <Card>
-        <SectionTitle>Demonstration data</SectionTitle>
-        <p className="mb-2 text-xs text-slate-400">Re-seeds the labelled demo reports with fresh timestamps. Real citizen reports are never touched.</p>
+        <SectionTitle>Demo data</SectionTitle>
+        <p className="mb-2 text-xs text-slate-400">Puts the six demo reports back with fresh times. Real reports aren't touched.</p>
         <Button size="sm" variant="secondary" loading={busy === 'reset'} onClick={resetDemo}>
-          <RefreshCcw className="h-3.5 w-3.5" /> Reset to demo state
+          <RefreshCcw className="h-3.5 w-3.5" /> Reset demo data
         </Button>
       </Card>
     </div>

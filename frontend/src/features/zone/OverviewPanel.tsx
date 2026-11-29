@@ -2,11 +2,17 @@ import { ArrowLeft, CloudRain, ExternalLink, Info, MapPin, Mountain, Waves } fro
 import { Card, EmptyState, ErrorNote, LevelBadge, ProvenanceBadge, SectionTitle, Skeleton } from '../../components/ui'
 import { useApp } from '../../state/AppState'
 import type { Rain, ZoneRisk } from '../../types/api'
-import { clockIST, LEVEL_COLOR, timeAgo } from '../../utils/format'
+import { clockIST, LEVEL_COLOR, plural, timeAgo } from '../../utils/format'
 import { IncidentFeed } from '../incidents/IncidentFeed'
 
 const FACTOR_COLORS = { rain: '#22d3ee', terrain: '#60a5fa', history: '#94a3b8', reports: '#f59e0b' } as const
-const FACTOR_LABELS = { rain: 'Rainfall', terrain: 'Terrain susceptibility', history: 'Historical flooding', reports: 'Ground reports' } as const
+const FACTOR_LABELS = { rain: 'Rainfall', terrain: 'Low-lying ground', history: 'Flooded here before', reports: 'Reports from people' } as const
+
+const OVERRIDE_TEXT: Record<string, string> = {
+  VERIFIED_SEVERE_REPORT: 'a responder confirmed waist-deep water or worse',
+  VERIFIED_KNEE_DEEP_REPORT: 'a responder confirmed knee-deep water',
+  CORROBORATED_COMMUNITY_REPORTS: 'three or more separate people reported deep water',
+}
 
 export function OverviewPanel() {
   const app = useApp()
@@ -28,11 +34,11 @@ export function RainCard({ rain }: { rain?: Rain }) {
   return (
     <Card>
       <SectionTitle icon={<CloudRain className="h-3.5 w-3.5" />} right={<ProvenanceBadge prov={rain.provenance} />}>
-        Rainfall · pilot area
+        Rainfall
       </SectionTitle>
       {unavailable ? (
         <p className="text-sm text-slate-300">
-          Live rainfall is unavailable right now. Risk uses terrain, history and reports only, and confidence is lowered.
+          Live rainfall couldn't be loaded. Zone scores use terrain, past flooding and reports only until it's back.
         </p>
       ) : (
         <div className="grid grid-cols-3 gap-2 text-center">
@@ -43,8 +49,8 @@ export function RainCard({ rain }: { rain?: Rain }) {
       )}
       <p className="mt-2 text-[11px] text-slate-500">
         {rain.state === 'SIMULATED'
-          ? 'Scenario input — not observed rainfall.'
-          : `${rain.provenance.source ?? 'Open-Meteo'} · observed ${clockIST(rain.provenance.observedAt)}${rain.ageMin != null ? ` · fetched ${rain.ageMin} min ago` : ''}. Model grid is coarser than a zone, so rain is shared across the pilot area.`}
+          ? 'Set in the simulator — not observed rainfall.'
+          : `Open-Meteo forecast model, hour ending ${clockIST(rain.provenance.observedAt)}. One value covers the whole pilot area, so it can't show street-level differences.`}
       </p>
     </Card>
   )
@@ -75,10 +81,10 @@ function TopZones() {
   const top = [...app.view.zones].sort((a, b) => b.score - a.score).slice(0, 5)
   return (
     <section>
-      <SectionTitle icon={<MapPin className="h-3.5 w-3.5" />}>Highest-risk zones</SectionTitle>
+      <SectionTitle icon={<MapPin className="h-3.5 w-3.5" />}>Zones to watch</SectionTitle>
       {top[0].score === 0 ? (
-        <EmptyState icon={<Waves className="h-6 w-6" />} title="No elevated risk right now">
-          With little rain and no ground reports, every zone sits at index 0. Try the Simulate tab to see how the city responds to a storm.
+        <EmptyState icon={<Waves className="h-6 w-6" />} title="Nothing flagged right now">
+          It isn't raining and there are no reports, so every zone is at 0. Open Simulate to see how a heavy storm would play out.
         </EmptyState>
       ) : (
         <ul className="space-y-1.5">
@@ -94,7 +100,7 @@ function TopZones() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm text-slate-100">{z.name}</span>
                   <span className="text-[11px] text-slate-500">
-                    {z.id} · {z.incidents.verified + z.incidents.unverified} report(s)
+                    {z.id} · {plural(z.incidents.verified + z.incidents.unverified, 'report')}
                   </span>
                 </span>
                 <LevelBadge level={z.level} />
@@ -130,7 +136,7 @@ export function ScoreBreakdown({ zone }: { zone: ZoneRisk }) {
         {zone.override && (
           <li className="flex items-center gap-2 text-rose-300">
             <span className="h-2.5 w-2.5 rounded-sm bg-rose-400" />
-            <span className="flex-1">Safety override: {zone.override.replaceAll('_', ' ').toLowerCase()}</span>
+            <span className="flex-1">Raised to {zone.score}: {OVERRIDE_TEXT[zone.override] ?? zone.override}</span>
             <span className="tabular font-semibold">≥ {zone.score}</span>
           </li>
         )}
@@ -147,7 +153,7 @@ function ZoneDetail({ zone }: { zone: ZoneRisk }) {
   return (
     <div className="space-y-4">
       <button onClick={() => app.setSelectedZoneId(null)} className="inline-flex items-center gap-1 text-xs text-cyan-300 hover:underline">
-        <ArrowLeft className="h-3.5 w-3.5" /> All zones
+        <ArrowLeft className="h-3.5 w-3.5" /> Back to overview
       </button>
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -173,7 +179,7 @@ function ZoneDetail({ zone }: { zone: ZoneRisk }) {
       </div>
 
       <Card>
-        <SectionTitle>What drives this index</SectionTitle>
+        <SectionTitle>Why this score</SectionTitle>
         <ScoreBreakdown zone={zone} />
         <ul className="mt-3 list-disc space-y-0.5 pl-4 text-[11.5px] text-slate-400">
           {zone.confidence.reasons.map((r) => (
@@ -187,15 +193,15 @@ function ZoneDetail({ zone }: { zone: ZoneRisk }) {
         <Fact icon={<Mountain className="h-3.5 w-3.5" />} label="Mean elevation" value={`${zone.terrain.elevMeanM} m`} />
         <Fact
           icon={<Mountain className="h-3.5 w-3.5" />}
-          label="vs. neighbours"
+          label="Height vs. nearby zones"
           value={`${zone.terrain.relativeElevationM > 0 ? '+' : ''}${zone.terrain.relativeElevationM} m`}
         />
-        <Fact icon={<Waves className="h-3.5 w-3.5" />} label="Nearest waterway" value={`${zone.terrain.waterDistM} m`} />
+        <Fact icon={<Waves className="h-3.5 w-3.5" />} label="Nearest nala / river" value={`${zone.terrain.waterDistM} m`} />
       </div>
 
       {spots.length > 0 && (
         <Card>
-          <SectionTitle right={<ProvenanceBadge cls="REFERENCE" />}>Historical waterlogging nearby</SectionTitle>
+          <SectionTitle right={<ProvenanceBadge cls="REFERENCE" />}>Has flooded before</SectionTitle>
           {spots.map((s) => (
             <div key={s.id} className="mb-2 text-xs">
               <div className="font-medium text-slate-200">{s.name}</div>
@@ -210,9 +216,9 @@ function ZoneDetail({ zone }: { zone: ZoneRisk }) {
       )}
 
       <section>
-        <SectionTitle>Reports in this zone (48 h)</SectionTitle>
+        <SectionTitle>Reports here, last 48 hours</SectionTitle>
         {incidents.length === 0 ? (
-          <p className="text-xs text-slate-500">No reports in this zone.</p>
+          <p className="text-xs text-slate-500">Nobody has reported waterlogging in this zone.</p>
         ) : (
           <ul className="space-y-1.5">
             {incidents.map((i) => (
@@ -233,7 +239,7 @@ function ZoneDetail({ zone }: { zone: ZoneRisk }) {
 function Fact({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
     <div className="rounded-lg border border-line bg-ink-850 px-3 py-2">
-      <div className="flex items-center gap-1.5 text-[10.5px] uppercase tracking-wider text-slate-500">
+      <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
         {icon}
         {label}
       </div>

@@ -45,7 +45,7 @@ class Request:
         try:
             data = json.loads(self.body.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError):
-            raise ApiError(400, "INVALID_JSON", "Request body is not valid JSON.")
+            raise ApiError(400, "INVALID_JSON", "The request could not be read (invalid JSON).")
         if not isinstance(data, dict):
             raise ApiError(400, "VALIDATION_ERROR", "Request body must be a JSON object.")
         return data
@@ -87,7 +87,7 @@ class Router:
                                                    "details": err.details, "requestId": req.request_id}}, err.headers)
         except Exception:  # noqa: BLE001 - last-resort error boundary
             log.error(json.dumps({"requestId": req.request_id, "error": traceback.format_exc()[-2000:]}))
-            resp = Response(500, {"error": {"code": "INTERNAL", "message": "Unexpected server error.",
+            resp = Response(500, {"error": {"code": "INTERNAL", "message": "Something went wrong on our side. Please try again in a moment.",
                                             "details": [], "requestId": req.request_id}})
         resp.headers["X-Request-Id"] = req.request_id
         resp.headers["Content-Type"] = "application/json"

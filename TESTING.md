@@ -1,6 +1,6 @@
 # Testing
 
-All results below were produced on 29 Nov 2026 on the development machine (Windows 11, Python 3.14, Node 24). The AWS deployment has not been tested yet (no credentials available); the same end-to-end script runs automatically at the end of `infrastructure/deploy/deploy.py`.
+Results below are from the development machine (Windows 11, Python 3.14, Node 24), last re-run on 29 Nov 2026 after the copy and design pass. The AWS deployment has not been tested yet (no credentials available); the same end-to-end script runs automatically at the end of `infrastructure/deploy/deploy.py`.
 
 ## Commands
 
@@ -61,6 +61,19 @@ PASS  frontend reachable  frontend served
 ### Manual browser journey (local, built-in browser)
 
 Map with real OSM roads and zones → zone click shows index breakdown → report submitted from the map (zone Z097, UNVERIFIED) → responder sign-in → verify → zone rose to HIGH (60) and nearby roads turned red for driving → simulation "Very heavy": High zones 2 → 11 → Dadar East → Kurla drive: fastest crosses 2 impassable segments, recommended crosses 0 → closing a road on the recommended route (Eastern Express Highway segment) re-planned it (19.8 → 20.3 min) → shelters ranked with reasons and "capacity unknown" → mobile 375 px layout checked.
+
+## Regression run after the copy and design pass (29 Nov 2026)
+
+| Check | Result |
+|---|---|
+| Backend tests | 30 passed |
+| Frontend tests (updated for new wording) | 16 passed |
+| Type-check + production build | Pass |
+| End-to-end journey vs local servers | 11/11 |
+| Lambda package (357 KB) invoked with Function URL events | health 200, report 201 with the new confirmation message |
+| Browser: overview, report validation, route (live + simulated), simulator comparison, shelters | Working, new wording shown |
+| Layouts checked | Desktop, tablet (768 px), mobile (375 px) |
+| Browser console errors | None |
 
 ## Known gaps
 

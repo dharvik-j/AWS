@@ -87,13 +87,7 @@ def astar(pack: CityPack, state: RiskState, src: int, dst: int, mode: str, alpha
                 heapq.heappush(heap, (nc + h(nb), nc, nb))
     if dst not in g:
         return None
-    steps, n = [], dst
-    while n != src:
-        prev, sid = parent[n]
-        steps.append((sid, pack.segments[sid].u == prev))
-        n = prev
-    steps.reverse()
-    return Path(steps=steps, cost=g[dst])
+    return Path(steps=path_from_parents(pack, parent, src, dst).steps, cost=g[dst])
 
 
 def dijkstra_all(pack: CityPack, state: RiskState, src: int, mode: str, max_cost: float):
@@ -171,10 +165,10 @@ def metrics(pack: CityPack, state: RiskState, path: Path, mode: str) -> dict:
 
 def snap(pack: CityPack, lat: float, lon: float, mode: str, label: str) -> tuple[int, float]:
     if not pack.in_bbox(lat, lon):
-        raise RoutingError("OUTSIDE_PILOT_AREA", f"The {label} is outside the pilot area.")
+        raise RoutingError("OUTSIDE_PILOT_AREA", f"The {label} is outside the area JalRakshak covers (Dadar, Sion, Kurla and BKC).")
     found = pack.nearest_node(lat, lon, drive_only=(mode == "drive"))
     if found is None:
-        raise RoutingError("OUTSIDE_NETWORK", f"The {label} is more than 400 m from the mapped road network.")
+        raise RoutingError("OUTSIDE_NETWORK", f"The {label} is more than 400 m from any mapped road. Pick a point on or near a road.")
     return found
 
 
@@ -182,7 +176,7 @@ def plan(pack: CityPack, state: RiskState, origin: dict, destination: dict, mode
     src, src_d = snap(pack, origin["lat"], origin["lon"], mode, "start point")
     dst, dst_d = snap(pack, destination["lat"], destination["lon"], mode, "destination")
     if src == dst:
-        raise RoutingError("SAME_LOCATION", "Start and destination snap to the same road point.")
+        raise RoutingError("SAME_LOCATION", "The start and destination are at the same spot on the road network.")
 
     fastest = astar(pack, state, src, dst, mode, alpha=0.0, use_flood_blocks=False)
     best = astar(pack, state, src, dst, mode, alpha=ALPHA_RECOMMENDED, use_flood_blocks=True)
@@ -192,22 +186,22 @@ def plan(pack: CityPack, state: RiskState, origin: dict, destination: dict, mode
     if fastest is None and best is None:
         flags.append("NO_PATH")
         return _result(pack, src, dst, src_d, dst_d, routes, flags,
-                       ["No connected route exists with the current road closures."], state, mode)
+                       ["The current road closures cut these two points off from each other."], state, mode)
 
     fast_m = metrics(pack, state, fastest, mode) if fastest else None
     best_m = metrics(pack, state, best, mode) if best else None
 
     if best_m is None:
         flags.append("ALL_PATHS_BLOCKED")
-        routes.append({"id": "A", "role": "FASTEST", "label": "Fastest (ignores flood risk)", "recommended": False, **fast_m})
+        routes.append({"id": "A", "role": "FASTEST", "label": "Fastest (ignores flooding)", "recommended": False, **fast_m})
         return _result(pack, src, dst, src_d, dst_d, routes, flags, [
-            "Every known route crosses a road with verified impassable water. Consider staying where you are or heading to a nearby shelter.",
+            "Every route we know of goes through confirmed deep water. If you can, stay where you are or check the Shelters tab.",
         ], state, mode)
 
     same = fastest is not None and [s for s, _ in fastest.steps] == [s for s, _ in best.steps]
-    routes.append({"id": "B", "role": "RECOMMENDED", "label": "Recommended (lower flood exposure)", "recommended": True, **best_m})
+    routes.append({"id": "B", "role": "RECOMMENDED", "label": "Recommended", "recommended": True, **best_m})
     if fast_m and not same:
-        routes.append({"id": "A", "role": "FASTEST", "label": "Fastest (ignores flood risk)", "recommended": False, **fast_m})
+        routes.append({"id": "A", "role": "FASTEST", "label": "Fastest (ignores flooding)", "recommended": False, **fast_m})
 
     mult = {sid: ALT_PENALTY_MULT for sid, _ in best.steps}
     alt = astar(pack, state, src, dst, mode, alpha=ALPHA_RECOMMENDED, use_flood_blocks=True, mult=mult)
@@ -218,9 +212,17 @@ def plan(pack: CityPack, state: RiskState, origin: dict, destination: dict, mode
         overlap = shared / max(1.0, alt_m["lengthM"])
         dup_fast = fast_m is not None and alt_m["segmentIds"] == fast_m["segmentIds"]
         if overlap < ALT_MAX_OVERLAP and not dup_fast:
-            routes.append({"id": "C", "role": "ALTERNATIVE", "label": "Alternative", "recommended": False, **alt_m})
+            routes.append({"id": "C", "role": "ALTERNATIVE", "label": "Another option", "recommended": False, **alt_m})
 
     return _result(pack, src, dst, src_d, dst_d, routes, flags, _explain(best_m, fast_m, same), state, mode)
+
+
+def _dist(m: float) -> str:
+    return f"{m / 1000:.1f} km" if m >= 1000 else f"{round(m)} m"
+
+
+def _count(n: int, one: str, many: str) -> str:
+    return f"{n} {one if n == 1 else many}"
 
 
 def _explain(best: dict, fast: dict | None, same: bool) -> list[str]:
@@ -231,21 +233,21 @@ def _explain(best: dict, fast: dict | None, same: bool) -> list[str]:
         extra_min = round(best["etaMin"] - fast["etaMin"], 1)
         extra_m = best["lengthM"] - fast["lengthM"]
         if extra_min > 0:
-            lines.append(f"Recommended route takes {extra_min} min longer ({extra_m:+d} m) than the fastest route.")
+            lines.append(f"It takes {extra_min} min longer than the fastest route ({_dist(abs(extra_m))} {'more' if extra_m >= 0 else 'less'} distance).")
         exp_fast, exp_best = round(fast["exposure"] * 100), round(best["exposure"] * 100)
         avoided = fast["highRiskM"] - best["highRiskM"]
         if exp_fast > exp_best:
             lines.append(f"It lowers average flood exposure from {exp_fast}% to {exp_best}%.")
         if avoided > 0:
-            lines.append(f"It avoids {avoided} m of high-risk road.")
+            lines.append(f"It avoids {_dist(avoided)} of high-risk road.")
         if exp_fast <= exp_best and avoided <= 0:
             lines.append("Both routes carry similar flood exposure; the recommended one has the lower combined time-and-risk cost.")
         if fast["floodBlockedSegments"]:
-            lines.append(f"The fastest route crosses {fast['floodBlockedSegments']} segment(s) with verified impassable water.")
+            lines.append(f"The fastest route goes through {_count(fast['floodBlockedSegments'], 'stretch', 'stretches')} with confirmed deep water.")
         if fast["underpasses"] > best["underpasses"]:
-            lines.append(f"It avoids {fast['underpasses'] - best['underpasses']} underpass segment(s), which flood first.")
+            lines.append(f"It skips {_count(fast['underpasses'] - best['underpasses'], 'underpass', 'underpasses')}, which tend to flood first.")
     if best["highRiskM"] > 0:
-        lines.append(f"Caution: {best['highRiskM']} m of the recommended route is still high-risk; no lower-exposure option was found.")
+        lines.append(f"{_dist(best['highRiskM'])} of this route is still on high-risk roads — there was no way around them.")
     return lines
 
 

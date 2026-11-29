@@ -34,6 +34,10 @@ ROAD_REPORT_RADIUS_M = 60.0
 ROAD_BLOCK_RADIUS_M = 35.0
 
 
+def _count(n: int, noun: str) -> str:
+    return f"{n} {noun}" + ("" if n == 1 else "s")
+
+
 def classify(score: float) -> str:
     if score >= 75:
         return "CRITICAL"
@@ -134,9 +138,9 @@ def compute(pack: CityPack, rain: dict, incidents: list[dict], closures: set[int
         else:
             reasons.append("rainfall data is stale or unavailable")
         if st["verified"]:
-            reasons.append(f"{st['verified']} verified report(s) in zone")
+            reasons.append(_count(st["verified"], "verified report") + " in this zone")
         if st["unverified"]:
-            reasons.append(f"{st['unverified']} unverified report(s) in zone")
+            reasons.append(_count(st["unverified"], "unverified report") + " in this zone")
         single_unverified = st["unverified"] == 1 and st["verified"] == 0 and pts["reports"] > score / 2
         if not rain_fresh or single_unverified:
             level = "LOW"
@@ -144,7 +148,7 @@ def compute(pack: CityPack, rain: dict, incidents: list[dict], closures: set[int
             level = "HIGH"
         else:
             level = "MEDIUM"
-            reasons.append("no ground reports; estimate from rainfall and terrain")
+            reasons.append("no reports from people yet, so this is based on rain and terrain only")
 
         zone_score[zid] = score
         zones_out.append({

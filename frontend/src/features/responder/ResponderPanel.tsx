@@ -2,7 +2,7 @@ import { Check, Construction, LogOut, RefreshCcw, ShieldCheck, Trash2, X } from 
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button, Card, EmptyState, ErrorNote, SectionTitle } from '../../components/ui'
 import { api, ApiError } from '../../services/api'
-import { useApp } from '../../state/AppState'
+import { useApp } from '../../state/context'
 import type { Closure, Incident } from '../../types/api'
 import { CATEGORY_LABEL, timeAgo } from '../../utils/format'
 

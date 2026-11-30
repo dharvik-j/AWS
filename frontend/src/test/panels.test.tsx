@@ -17,7 +17,7 @@ const appStub = {
   setTab: vi.fn(),
 }
 
-vi.mock('../state/AppState', () => ({ useApp: () => appStub }))
+vi.mock('../state/context', () => ({ useApp: () => appStub }))
 
 const createIncident = vi.fn()
 vi.mock('../services/api', async (orig) => {

@@ -1,8 +1,9 @@
 import { CheckCircle2, Crosshair, LocateFixed, Send, ShieldCheck } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Button, Card, cx, ErrorNote, ProvenanceBadge } from '../../components/ui'
+import { Button, Card, ErrorNote, ProvenanceBadge } from '../../components/ui'
+import { cx } from '../../utils/cx'
 import { api, ApiError } from '../../services/api'
-import { useApp } from '../../state/AppState'
+import { useApp } from '../../state/context'
 import type { Incident } from '../../types/api'
 import { CATEGORY_LABEL } from '../../utils/format'
 

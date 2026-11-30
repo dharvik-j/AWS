@@ -1,6 +1,6 @@
 import { ArrowLeft, CloudRain, ExternalLink, Info, MapPin, Mountain, Waves } from 'lucide-react'
 import { Card, EmptyState, ErrorNote, LevelBadge, ProvenanceBadge, SectionTitle, Skeleton } from '../../components/ui'
-import { useApp } from '../../state/AppState'
+import { useApp } from '../../state/context'
 import type { Rain, ZoneRisk } from '../../types/api'
 import { clockIST, LEVEL_COLOR, plural, timeAgo } from '../../utils/format'
 import { IncidentFeed } from '../incidents/IncidentFeed'

@@ -1,6 +1,7 @@
 import { ArrowRight, CloudRain, Construction, FlaskConical, Loader2, Power, RotateCcw, Trash2 } from 'lucide-react'
-import { Button, Card, cx, ErrorNote, SectionTitle, Segmented } from '../../components/ui'
-import { DEFAULT_SCENARIO, useApp } from '../../state/AppState'
+import { Button, Card, ErrorNote, SectionTitle, Segmented } from '../../components/ui'
+import { cx } from '../../utils/cx'
+import { DEFAULT_SCENARIO, useApp } from '../../state/context'
 import type { Level, Scenario, Summary } from '../../types/api'
 import { LEVEL_COLOR, LEVEL_LABEL } from '../../utils/format'
 

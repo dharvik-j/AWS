@@ -67,6 +67,7 @@ frontend/           React app (src/map, src/features, src/components, src/state,
 data/citypack/      generated city pack (roads, zones, shelters, history) — committed
 pipeline/           city-pack builder (OSM Overpass + Open-Meteo elevation) and cited history spots
 infrastructure/     CloudFormation template + one-command deploy script
+.github/workflows/  CI: backend tests, Lambda package check, frontend lint/type-check/tests/build
 scripts/            end-to-end journey test (local or live)
 docs/               idea brief, AWS build summary, architecture, data provenance, demo script
 ```
@@ -102,8 +103,8 @@ Fetches OpenStreetMap data via Overpass and elevation via Open-Meteo (cached in 
 ## Testing
 
 ```powershell
-cd backend; py -m pytest -q                   # 30 tests
-cd frontend; npm test                         # 16 tests
+cd backend; py -m pytest -q                   # 45 tests (API, engine, routing, DynamoDB via moto, frontend contract)
+cd frontend; npm test                         # 20 tests
 py scripts/e2e_journey.py --api http://localhost:8000 --web http://localhost:5173 --credentials backend/.localdata/responder-credentials.txt
 ```
 

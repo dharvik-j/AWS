@@ -1,6 +1,7 @@
 import { Crosshair, House, LocateFixed, Navigation } from 'lucide-react'
-import { Button, Card, cx, EmptyState, ErrorNote, Meter, ProvenanceBadge, SectionTitle, Skeleton } from '../../components/ui'
-import { useApp } from '../../state/AppState'
+import { Button, Card, EmptyState, ErrorNote, Meter, ProvenanceBadge, SectionTitle, Skeleton } from '../../components/ui'
+import { cx } from '../../utils/cx'
+import { useApp } from '../../state/context'
 import type { Shelter, ShelterResult } from '../../types/api'
 import { km, plural, SHELTER_TYPE_LABEL } from '../../utils/format'
 

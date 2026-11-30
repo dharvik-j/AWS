@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useApp } from '../state/AppState'
+import { useApp } from '../state/context'
 
 /** Announces newly arrived reports to screen-reader users. */
 export function IncidentsLiveRegion() {

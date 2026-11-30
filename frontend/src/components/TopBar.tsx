@@ -1,8 +1,8 @@
 import { CloudRain, FlaskConical, Radio, ShieldCheck } from 'lucide-react'
-import { useApp } from '../state/AppState'
+import { useApp } from '../state/context'
 import { clockIST } from '../utils/format'
 import { NivaraWordmark } from './Brand'
-import { cx } from './ui'
+import { cx } from '../utils/cx'
 
 export function TopBar() {
   const app = useApp()

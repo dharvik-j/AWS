@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { LevelBadge, ProvenanceBadge } from '../components/ui'
-import { DEFAULT_SCENARIO } from '../state/AppState'
+import { DEFAULT_SCENARIO } from '../state/context'
 import { ScenarioControls } from '../features/simulator/SimulatorPanel'
 import { timeAgo } from '../utils/format'
 

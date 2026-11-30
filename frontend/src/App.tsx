@@ -1,6 +1,7 @@
 import { Activity, FlaskConical, House, Loader2, MessageSquarePlus, Route, ShieldCheck, X } from 'lucide-react'
 import { lazy, Suspense, useEffect } from 'react'
-import { cx, ErrorNote } from './components/ui'
+import { ErrorNote } from './components/ui'
+import { cx } from './utils/cx'
 import { NivaraMark } from './components/Brand'
 import { TopBar } from './components/TopBar'
 import { IncidentsLiveRegion } from './components/LiveRegion'
@@ -10,7 +11,8 @@ import { RoutePanel } from './features/routes/RoutePanel'
 import { SheltersPanel } from './features/shelters/SheltersPanel'
 import { SimulatorPanel } from './features/simulator/SimulatorPanel'
 import { OverviewPanel } from './features/zone/OverviewPanel'
-import { AppStateProvider, useApp, type Tab } from './state/AppState'
+import { AppStateProvider } from './state/AppState'
+import { useApp, type Tab } from './state/context'
 
 const FloodMap = lazy(() => import('./map/FloodMap').then((m) => ({ default: m.FloodMap })))
 

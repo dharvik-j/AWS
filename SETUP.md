@@ -95,7 +95,7 @@ cd ..
 py scripts/e2e_journey.py --api http://localhost:8000 --web http://localhost:5173 --credentials backend/.localdata/responder-credentials.txt
 ```
 
-Expected: 30 backend tests, 16 frontend tests and 11/11 end-to-end checks pass (the end-to-end script needs both servers from A1 and A2 running).
+Expected: 45 backend tests, 20 frontend tests and 11/11 end-to-end checks pass (the end-to-end script needs both servers from A1 and A2 running).
 
 ---
 

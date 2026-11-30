@@ -1,7 +1,7 @@
 import { Droplets, Radio } from 'lucide-react'
 import { useState } from 'react'
 import { EmptyState, ProvenanceBadge, SectionTitle, Segmented } from '../../components/ui'
-import { useApp } from '../../state/AppState'
+import { useApp } from '../../state/context'
 import type { Incident } from '../../types/api'
 import { CATEGORY_LABEL, dateTimeIST, timeAgo } from '../../utils/format'
 

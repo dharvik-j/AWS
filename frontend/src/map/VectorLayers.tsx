@@ -6,53 +6,23 @@
  * zones -> waterways -> roads -> routes and markers.
  */
 import L from 'leaflet'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useMap } from 'react-leaflet'
 import type { RoadFeature, StaticGeo } from '../services/api'
-import { useApp } from '../state/AppState'
+import { useApp } from '../state/context'
 import type { ZonesPayload } from '../types/api'
 import { LEVEL_COLOR, rhoColor } from '../utils/format'
-
-export const POINT_PICKS = new Set(['origin', 'destination', 'report', 'shelters'])
-export const CLOSURE_PICKS = new Set(['simClosure', 'liveClosure'])
-
-function routeSegments(a: { routeResult: { routes: { id: string; segmentIds: number[] }[] } | null; selectedRoute: string }) {
-  return a.routeResult?.routes.find((r) => r.id === a.selectedRoute)?.segmentIds ?? []
-}
+import { CLOSURE_PICKS, nearestRoad, POINT_PICKS, selectedRouteSegments } from './geometry'
 
 function useLatest<T>(value: T) {
   const ref = useRef(value)
-  ref.current = value
+  useLayoutEffect(() => {
+    ref.current = value
+  })
   return ref
 }
 
 const HIDDEN: L.PathOptions = { opacity: 0, fillOpacity: 0 }
-
-/** Nearest road segment to a click, in screen pixels (Leaflet's own hit test returns the topmost, not the nearest). */
-export function nearestRoad(map: L.Map, geo: StaticGeo, at: L.LatLng, prefer?: number[], maxPx = 14): number | null {
-  // a click on a displayed route closes the route's own carriageway, not a parallel one
-  if (prefer?.length) {
-    const preferred = new Set(prefer)
-    const onRoute = nearestRoad(map, { ...geo, roads: { ...geo.roads, features: geo.roads.features.filter((f) => preferred.has(f.id)) } }, at)
-    if (onRoute !== null) return onRoute
-  }
-  const p = map.latLngToContainerPoint(at)
-  let best: number | null = null
-  let bestD = maxPx
-  for (const f of geo.roads.features) {
-    const c = f.geometry.coordinates
-    for (let i = 0; i < c.length - 1; i++) {
-      const a = map.latLngToContainerPoint([c[i][1], c[i][0]])
-      const b = map.latLngToContainerPoint([c[i + 1][1], c[i + 1][0]])
-      const d = L.LineUtil.pointToSegmentDistance(p, a, b)
-      if (d < bestD) {
-        bestD = d
-        best = f.id
-      }
-    }
-  }
-  return best
-}
 
 /** Hexagonal risk zones, restyled in place whenever the risk view changes. */
 export function ZonesLayer({ geo, view, visible }: { geo: StaticGeo; view: ZonesPayload | null; visible: boolean }) {
@@ -122,6 +92,7 @@ export function RoadsLayer({ geo, view, visible }: { geo: StaticGeo; view: Zones
   const map = useMap()
   const app = useApp()
   const layerRef = useRef<L.GeoJSON | null>(null)
+  const roadIndex = useRef(new Map<number, [number, number, number, number]>())
   const latest = useLatest({ app, view, visible })
 
   useEffect(() => {
@@ -133,14 +104,14 @@ export function RoadsLayer({ geo, view, visible }: { geo: StaticGeo; view: Zones
         lyr.on('click', (e: L.LeafletMouseEvent) => {
           const { app: a, view: v } = latest.current
           if (a.pickMode && CLOSURE_PICKS.has(a.pickMode)) {
-            a.handleRoadClick(nearestRoad(map, geo, e.latlng, routeSegments(a)) ?? f.id)
+            a.handleRoadClick(nearestRoad(map, geo, e.latlng, selectedRouteSegments(a)) ?? f.id)
             return
           }
           if (a.pickMode && POINT_PICKS.has(a.pickMode)) {
             a.handleMapClick({ lat: e.latlng.lat, lon: e.latlng.lng })
             return
           }
-          const st = v?.roads.find((r) => r[0] === f.id)
+          const st = roadIndex.current.get(f.id)
           const closed = v?.closures.includes(f.id)
           const rho = st ? Math.round(st[1] * 100) : 0
           L.popup()
@@ -170,6 +141,7 @@ export function RoadsLayer({ geo, view, visible }: { geo: StaticGeo; view: Zones
   const mode = app.routeReq.mode
   useEffect(() => {
     const roadState = new Map((view?.roads ?? []).map((r) => [r[0], r]))
+    roadIndex.current = roadState
     const closures = new Set(view?.closures ?? [])
     const styleFn = (feature?: GeoJSON.Feature): L.PathOptions => {
       const f = feature as unknown as RoadFeature
@@ -227,7 +199,7 @@ export function MapController() {
     const onClick = (e: L.LeafletMouseEvent) => {
       const a = latest.current
       if (a.pickMode && CLOSURE_PICKS.has(a.pickMode) && a.geo) {
-        const sid = nearestRoad(map, a.geo, e.latlng, routeSegments(a))
+        const sid = nearestRoad(map, a.geo, e.latlng, selectedRouteSegments(a))
         if (sid !== null) a.handleRoadClick(sid)
         return
       }

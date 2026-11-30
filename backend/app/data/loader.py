@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -12,6 +13,7 @@ from app.utils.geo import LocalProjection, haversine
 
 WALK_SPEED_KMH = 4.5
 GRID_DEG = 0.002  # ~200 m buckets for nearest-node lookup
+GRID_MIN_M = GRID_DEG * 105_000  # shortest side of a bucket at Mumbai's latitude (the longitude side)
 
 
 @dataclass
@@ -46,6 +48,7 @@ class CityPack:
     walk_adj: list[list[tuple[int, int]]] = field(default_factory=list)
     node_grid: dict[tuple[int, int], list[int]] = field(default_factory=dict)
     zone_segments: dict[str, list[int]] = field(default_factory=dict)
+    zone_by_hex: dict[tuple[int, int], str] = field(default_factory=dict)
     seg_xy: list[list[tuple[float, float]]] = field(default_factory=list)
     max_speed_kmh: float = 30.0
 
@@ -69,23 +72,31 @@ class CityPack:
                         d = haversine(lat, lon, nlat, nlon)
                         if d < best_d:
                             best, best_d = n, d
-            if best is not None and best_d <= ring * GRID_DEG * 111_000:
+            # every unsearched node is at least ring * bucket away, so this match can't be beaten
+            if best is not None and best_d <= ring * GRID_MIN_M:
                 break
         if best is None or best_d > max_m:
             return None
         return best, best_d
 
     def zone_of(self, lat: float, lon: float) -> str | None:
-        """Zone whose centre is nearest, if the point lies within ~1 hex radius of it."""
-        r = self.config.get("hexRadiusM", 300.0)
-        best, best_d = None, float("inf")
-        for z in self.zones.values():
-            if abs(z["lat"] - lat) > 0.006 or abs(z["lon"] - lon) > 0.006:
-                continue
-            d = haversine(lat, lon, z["lat"], z["lon"])
-            if d < best_d:
-                best, best_d = z["id"], d
-        return best if best is not None and best_d <= r * 1.05 else None
+        """The zone whose hexagon contains the point (None outside the zoned area)."""
+        return self.zone_by_hex.get(self.hex_of(lat, lon))
+
+    def hex_of(self, lat: float, lon: float) -> tuple[int, int]:
+        """Pointy-top axial hex cell, identical to pipeline/build_citypack.py's grid."""
+        size = self.config.get("hexRadiusM", 300.0)
+        x, y = self.proj.xy(lat, lon)
+        q = (math.sqrt(3) / 3 * x - y / 3) / size
+        r = (2 / 3 * y) / size
+        s = -q - r
+        rq, rr, rs = round(q), round(r), round(s)
+        dq, dr, ds = abs(rq - q), abs(rr - r), abs(rs - s)
+        if dq > dr and dq > ds:
+            rq = -rr - rs
+        elif dr > ds:
+            rr = -rq - rs
+        return int(rq), int(rr)
 
 
 def _build(pack_dir: Path) -> CityPack:
@@ -124,6 +135,7 @@ def _build(pack_dir: Path) -> CityPack:
         pack.seg_xy.append([pack.proj.xy(lat, lon) for lat, lon in s.geom])
     for i, (lat, lon) in enumerate(nodes):
         pack.node_grid.setdefault((int(lat / GRID_DEG), int(lon / GRID_DEG)), []).append(i)
+    pack.zone_by_hex = {(z["q"], z["r"]): z["id"] for z in zones.values()}
     pack.max_speed_kmh = max(s.speed_kmh for s in segments)
     return pack
 

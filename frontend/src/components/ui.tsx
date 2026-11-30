@@ -1,11 +1,8 @@
 import { AlertTriangle, Loader2 } from 'lucide-react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import type { Level, Provenance, ProvenanceClass } from '../types/api'
+import { cx } from '../utils/cx'
 import { LEVEL_COLOR, LEVEL_LABEL, PROVENANCE_META } from '../utils/format'
-
-export function cx(...parts: (string | false | null | undefined)[]) {
-  return parts.filter(Boolean).join(' ')
-}
 
 export function ProvenanceBadge({ prov, cls, compact }: { prov?: Provenance; cls?: ProvenanceClass; compact?: boolean }) {
   const c = (cls ?? prov?.class ?? 'UNAVAILABLE') as ProvenanceClass

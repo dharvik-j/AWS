@@ -18,20 +18,20 @@ class Validator:
         if not isinstance(data, dict):
             self.errors.append({"field": prefix or "body", "issue": "must be an object"})
 
-    def _err(self, key: str, issue: str) -> None:
+    def add_error(self, key: str, issue: str) -> None:
         self.errors.append({"field": f"{self.prefix}{key}", "issue": issue})
 
     def number(self, key, lo, hi, required=True, default=None):
         v = self.data.get(key, None)
         if v is None:
             if required:
-                self._err(key, "is required")
+                self.add_error(key, "is required")
             return default
         if isinstance(v, bool) or not isinstance(v, (int, float)) or math.isnan(v) or math.isinf(v):
-            self._err(key, "must be a number")
+            self.add_error(key, "must be a number")
             return default
         if not lo <= v <= hi:
-            self._err(key, f"must be between {lo} and {hi}")
+            self.add_error(key, f"must be between {lo} and {hi}")
             return default
         return float(v)
 
@@ -39,13 +39,13 @@ class Validator:
         v = self.data.get(key, None)
         if v is None:
             if required:
-                self._err(key, "is required")
+                self.add_error(key, "is required")
             return default
         if isinstance(v, bool) or not isinstance(v, int):
-            self._err(key, "must be an integer")
+            self.add_error(key, "must be an integer")
             return default
         if not lo <= v <= hi:
-            self._err(key, f"must be between {lo} and {hi}")
+            self.add_error(key, f"must be between {lo} and {hi}")
             return default
         return v
 
@@ -53,27 +53,27 @@ class Validator:
         v = self.data.get(key, None)
         if v is None:
             if required:
-                self._err(key, "is required")
+                self.add_error(key, "is required")
             return default
         if not isinstance(v, str):
-            self._err(key, "must be a string")
+            self.add_error(key, "must be a string")
             return default
         v = _CONTROL.sub("", v).strip()
         if len(v) > max_len:
-            self._err(key, f"must be at most {max_len} characters")
+            self.add_error(key, f"must be at most {max_len} characters")
             return default
         if required and not v:
-            self._err(key, "must not be empty")
+            self.add_error(key, "must not be empty")
         return v
 
     def choice(self, key, options, required=True, default=None):
         v = self.data.get(key, None)
         if v is None:
             if required:
-                self._err(key, "is required")
+                self.add_error(key, "is required")
             return default
         if v not in options:
-            self._err(key, f"must be one of {', '.join(map(str, options))}")
+            self.add_error(key, f"must be one of {', '.join(map(str, options))}")
             return default
         return v
 
@@ -82,7 +82,7 @@ class Validator:
         if v is None:
             return default
         if not isinstance(v, bool):
-            self._err(key, "must be true or false")
+            self.add_error(key, "must be true or false")
             return default
         return v
 
@@ -90,29 +90,29 @@ class Validator:
         v = self.data.get(key, None)
         child = Validator(v if isinstance(v, dict) else {}, prefix=f"{self.prefix}{key}.")
         if v is None and required:
-            self._err(key, "is required")
+            self.add_error(key, "is required")
         elif v is not None and not isinstance(v, dict):
-            self._err(key, "must be an object")
+            self.add_error(key, "must be an object")
         return child
 
     def array(self, key, max_len, required=False) -> list:
         v = self.data.get(key, None)
         if v is None:
             if required:
-                self._err(key, "is required")
+                self.add_error(key, "is required")
             return []
         if not isinstance(v, list):
-            self._err(key, "must be an array")
+            self.add_error(key, "must be an array")
             return []
         if len(v) > max_len:
-            self._err(key, f"must have at most {max_len} items")
+            self.add_error(key, f"must have at most {max_len} items")
             return []
         return v
 
     def no_extra(self, allowed: set[str]) -> None:
         for k in self.data:
             if k not in allowed:
-                self._err(k, "is not an allowed field")
+                self.add_error(k, "is not an allowed field")
 
     def merge(self, *children: "Validator") -> None:
         for c in children:

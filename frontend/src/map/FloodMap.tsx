@@ -1,12 +1,13 @@
 import L from 'leaflet'
 import { useMemo, useState } from 'react'
 import { CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer } from 'react-leaflet'
-import { useApp } from '../state/AppState'
+import { useApp } from '../state/context'
 import type { RouteOption } from '../types/api'
 import { CATEGORY_LABEL, dateTimeIST, PROVENANCE_META, SHELTER_TYPE_LABEL, timeAgo } from '../utils/format'
 import { historyIcon, pinIcon, pulseIcon, shelterIcon } from './icons'
 import { MapOverlays } from './MapOverlays'
-import { CLOSURE_PICKS, MapController, POINT_PICKS, RoadsLayer, WaterwaysLayer, ZonesLayer } from './VectorLayers'
+import { CLOSURE_PICKS, POINT_PICKS } from './geometry'
+import { MapController, RoadsLayer, WaterwaysLayer, ZonesLayer } from './VectorLayers'
 
 const ROUTE_STYLE: Record<RouteOption['role'], { color: string; dash?: string }> = {
   RECOMMENDED: { color: '#22d3ee' },
@@ -87,7 +88,7 @@ export function FloodMap() {
 
         {layers.history &&
           meta.history.spots.map((h) => (
-            <Marker key={h.id} position={[h.lat, h.lon]} icon={historyIcon()}>
+            <Marker key={`${h.id}-${picking}`} position={[h.lat, h.lon]} icon={historyIcon()} interactive={!picking}>
               <Popup>
                 <b>{h.name}</b>
                 <div style={{ color: PROVENANCE_META.REFERENCE.color, fontSize: 11, margin: '2px 0 6px' }}>
@@ -104,14 +105,15 @@ export function FloodMap() {
             </Marker>
           ))}
 
-        {layers.shelters && <ShelterMarkers ranked={ranked} />}
+        {layers.shelters && <ShelterMarkers ranked={ranked} interactive={!picking} />}
 
         {layers.incidents &&
           liveIncidents.map((i) => {
             const prov = PROVENANCE_META[i.provenance.class]
             return (
               <CircleMarker
-                key={i.id}
+                key={`${i.id}-${picking}`}
+                interactive={!picking}
                 center={[i.lat, i.lon]}
                 radius={4 + i.severity * 1.6}
                 pathOptions={{
@@ -141,7 +143,8 @@ export function FloodMap() {
         {layers.incidents &&
           simIncidents.map((i) => (
             <CircleMarker
-              key={i.id}
+              key={`${i.id}-${picking}`}
+              interactive={!picking}
               center={[i.lat, i.lon]}
               radius={4 + i.severity * 1.6}
               pathOptions={{ color: '#ddd6fe', weight: 2, dashArray: '3 3', fillColor: '#a78bfa', fillOpacity: 0.75 }}
@@ -159,15 +162,15 @@ export function FloodMap() {
             return i ? <Marker position={[i.lat, i.lon]} icon={pulseIcon('#f59e0b')} interactive={false} /> : null
           })()}
 
-        {app.routeReq.origin && <Marker position={[app.routeReq.origin.lat, app.routeReq.origin.lon]} icon={pinIcon('origin')} />}
+        {app.routeReq.origin && <Marker position={[app.routeReq.origin.lat, app.routeReq.origin.lon]} icon={pinIcon('origin')} interactive={false} />}
         {app.routeReq.destination && (
-          <Marker position={[app.routeReq.destination.lat, app.routeReq.destination.lon]} icon={pinIcon('destination')} />
+          <Marker position={[app.routeReq.destination.lat, app.routeReq.destination.lon]} icon={pinIcon('destination')} interactive={false} />
         )}
         {app.reportLocation && app.tab === 'report' && (
-          <Marker position={[app.reportLocation.lat, app.reportLocation.lon]} icon={pinIcon('report')} />
+          <Marker position={[app.reportLocation.lat, app.reportLocation.lon]} icon={pinIcon('report')} interactive={false} />
         )}
         {app.sheltersFrom && app.tab === 'shelters' && (
-          <Marker position={[app.sheltersFrom.lat, app.sheltersFrom.lon]} icon={pinIcon('shelters')} />
+          <Marker position={[app.sheltersFrom.lat, app.sheltersFrom.lon]} icon={pinIcon('shelters')} interactive={false} />
         )}
       </MapContainer>
       <MapOverlays basemapDown={tileErrors > 8} />
@@ -175,7 +178,8 @@ export function FloodMap() {
   )
 }
 
-function ShelterMarkers({ ranked }: { ranked: Map<string, number | undefined> }) {
+// While picking a point on the map, markers let clicks through so the tap lands on the map underneath.
+function ShelterMarkers({ ranked, interactive }: { ranked: Map<string, number | undefined>; interactive: boolean }) {
   const app = useApp()
   const all = app.geo?.shelters ?? []
   const hasRanking = ranked.size > 0
@@ -183,7 +187,8 @@ function ShelterMarkers({ ranked }: { ranked: Map<string, number | undefined> })
     <>
       {all.map((s) => (
         <Marker
-          key={s.id}
+          key={`${s.id}-${interactive}`}
+          interactive={interactive}
           position={[s.lat, s.lon]}
           icon={shelterIcon(ranked.get(s.id), hasRanking && !ranked.has(s.id))}
           zIndexOffset={ranked.has(s.id) ? 500 : 0}

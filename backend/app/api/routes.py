@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 
 from app.api.http import ApiError, Request, Response, Router
+from app.api.scenario import parse_scenario
 from app.api.validation import Validator, location
 from app.config import get_settings
 from app.data.loader import get_pack
@@ -226,49 +227,6 @@ def routes(req: Request) -> Response:
         return ok(plan(get_pack(), state, origin, destination, mode))
     except RoutingError as err:
         raise ApiError(422, err.code, err.message)
-
-
-def parse_scenario(s: Validator, parent: Validator) -> dict:
-    pack = get_pack()
-    s.no_extra({"rainfall", "incidents", "points", "closures", "includeLive", "shelterOverrides"})
-    rf = s.obj("rainfall")
-    intensity = rf.number("intensityMmHr", 0, 200)
-    acc = rf.number("accumulated24hMm", 0, 1000)
-    inc = s.obj("incidents", required=False)
-    count = inc.integer("count", 0, 40, required=False, default=0)
-    severity = inc.integer("severity", 1, 4, required=False, default=2)
-    status = inc.choice("status", ("VERIFIED", "UNVERIFIED"), required=False, default="VERIFIED")
-    points = []
-    for i, p in enumerate(s.array("points", 30)):
-        pv = Validator(p, prefix=f"scenario.points[{i}].")
-        lat, lon = pv.number("lat", -90, 90), pv.number("lon", -180, 180)
-        sev = pv.integer("severity", 1, 4, required=False, default=2)
-        st = pv.choice("status", ("VERIFIED", "UNVERIFIED"), required=False, default="VERIFIED")
-        s.merge(pv)
-        if lat is not None and lon is not None:
-            points.append({"lat": lat, "lon": lon, "severity": sev, "status": st})
-    closures = []
-    for c in s.array("closures", 200):
-        if isinstance(c, bool) or not isinstance(c, int) or not 0 <= c < len(pack.segments):
-            s._err("closures", "must contain valid road segment ids")
-            break
-        closures.append(c)
-    overrides = {}
-    for i, o in enumerate(s.array("shelterOverrides", 60)):
-        ov = Validator(o, prefix=f"scenario.shelterOverrides[{i}].")
-        sid = ov.text("id", 10, required=True)
-        cap = ov.integer("capacity", 0, 100000, required=False)
-        occ = ov.integer("occupancy", 0, 100000, required=False)
-        st = ov.choice("status", ("OPEN", "FULL", "CLOSED"), required=False, default="OPEN")
-        s.merge(ov)
-        if sid:
-            overrides[sid] = {"capacity": cap, "occupancy": occ, "status": st}
-    include_live = s.boolean("includeLive", True)
-    s.merge(rf, inc)
-    parent.merge(s)
-    return {"rainfall": {"intensityMmHr": intensity or 0.0, "accumulated24hMm": acc or 0.0},
-            "incidents": {"count": count, "severity": severity, "status": status},
-            "points": points, "closures": closures, "includeLive": include_live, "shelterOverrides": overrides}
 
 
 @router.route("POST", "/api/v1/scenarios/simulate")

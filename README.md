@@ -122,7 +122,7 @@ Fetches OpenStreetMap data via Overpass and elevation via Open-Meteo (cached in 
 ## Testing
 
 ```powershell
-cd backend; py -m pytest -q                   # 60 tests (API, evidence, routing, triage, DynamoDB via moto, frontend contract)
+cd backend; py -m pytest -q                   # 82 tests (API, evidence, routing, triage, multi-region, DynamoDB via moto)
 cd frontend; npm test                         # 20 tests
 py scripts/e2e_journey.py --api http://localhost:8000 --web http://localhost:5173 --credentials backend/.localdata/responder-credentials.txt
 ```

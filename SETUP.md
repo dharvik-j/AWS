@@ -176,13 +176,14 @@ Run the same command again to redeploy after code changes. Redeploy **from the s
 
 ## Rebuilding the map data (optional)
 
-Only needed to change the pilot area or refresh OpenStreetMap data:
+All map data is already in the repository. Only needed to add a city or refresh OpenStreetMap data:
 
 ```powershell
-py pipeline/build_citypack.py
+py pipeline/build_citypack.py --region chennai-south     # one region; configs are in pipeline/regions/
+py pipeline/build_india_registry.py                      # states, districts and cities of India
 ```
 
-It downloads roads and places from the OpenStreetMap Overpass API and elevation from Open-Meteo (cached in `pipeline/.cache/`). Overpass sometimes rate-limits; the script retries automatically. To change the area, edit `BBOX` at the top of the script.
+They download from the OpenStreetMap Overpass API and elevation from Open-Meteo (cached in `pipeline/.cache/`). Overpass sometimes rate-limits; the scripts retry automatically. To add a city, follow [docs/region-onboarding.md](docs/region-onboarding.md).
 
 ## What is not in the repository (by design)
 

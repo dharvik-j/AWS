@@ -62,7 +62,11 @@ export function FloodMap() {
   return (
     <div className="relative h-full w-full">
       <MapContainer
-        bounds={INDIA_VIEW}
+        bounds={
+          app.region
+            ? [[app.region.bbox[0], app.region.bbox[1]], [app.region.bbox[2], app.region.bbox[3]]]
+            : INDIA_VIEW
+        }
         minZoom={3}
         maxZoom={18}
         maxBounds={INDIA_BOUNDS}

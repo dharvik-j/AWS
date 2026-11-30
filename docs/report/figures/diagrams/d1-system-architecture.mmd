@@ -1,0 +1,27 @@
+flowchart LR
+  UI["Browser<br/>React 19 + TypeScript SPA<br/>Leaflet map and panels"]
+  AMP["AWS Amplify Hosting<br/>static frontend"]
+  URL["Lambda Function URL<br/>HTTPS + CORS allow-list"]
+  LAMBDA["AWS Lambda nivara-api<br/>Python 3.12, arm64<br/>standard library only"]
+  DDB[("Amazon DynamoDB<br/>single table, PK/SK, TTL")]
+  CW["Amazon CloudWatch<br/>logs + error alarm"]
+  PACKS["Region packs x3<br/>(bundled in package)"]
+  REG["India registry<br/>(bundled in package)"]
+  OM["Open-Meteo<br/>rainfall API"]
+  OSMT["OpenStreetMap<br/>basemap tiles"]
+  UI -- "static files" --> AMP
+  UI -- "JSON / HTTPS" --> URL --> LAMBDA
+  UI -- "tiles" --> OSMT
+  LAMBDA --> DDB
+  LAMBDA -.-> CW
+  LAMBDA --> PACKS
+  LAMBDA --> REG
+  LAMBDA -- "cached 15 min" --> OM
+  classDef aws fill:#e8f2fb,stroke:#001c4b,color:#020001
+  classDef ext fill:#eef3ea,stroke:#9eb291,color:#020001,stroke-dasharray:4 3
+  classDef data fill:#f6f1ea,stroke:#ae9068,color:#020001
+  classDef user fill:#001c4b,stroke:#001c4b,color:#ffffff
+  class AMP,URL,LAMBDA,DDB,CW aws
+  class OM,OSMT ext
+  class PACKS,REG data
+  class UI user

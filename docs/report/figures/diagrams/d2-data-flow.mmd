@@ -1,0 +1,15 @@
+flowchart TB
+  R["Citizen report<br/>lat, lon, depth, category"] --> V["Validation<br/>India check, near a road,<br/>rate limit, honeypot"]
+  V --> S[("DynamoDB INC#region")]
+  S --> E["Evidence assessment<br/>hazard, freshness, corroboration,<br/>road association, confidence"]
+  W["Open-Meteo rainfall<br/>r1, r3, r24"] --> K
+  P["Region pack<br/>susceptibility, history"] --> K
+  E --> K["Risk engine weights_v2<br/>zone score 0-100"]
+  E --> T["Responder triage<br/>priority 0-100"]
+  K --> G["Segment risk rho, road condition,<br/>blocked sets per travel mode"]
+  C["Responder closures<br/>CLOSURE#region"] --> G
+  G --> A["A* router<br/>3 strategies"]
+  G --> SH["Shelter ranking<br/>one-to-all Dijkstra"]
+  A --> UI["Map and panels"]
+  SH --> UI
+  T --> UI

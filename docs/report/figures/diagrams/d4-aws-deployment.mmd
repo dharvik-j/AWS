@@ -1,0 +1,15 @@
+flowchart LR
+  DEV["deploy.py<br/>on a developer machine"] -->|"identity check,<br/>refuses root"| STS["AWS STS"]
+  DEV -->|"Lambda zip 1.4 MB"| S3[("S3 artifacts bucket<br/>private, SSE")]
+  DEV -->|"template.yaml"| CFN["CloudFormation<br/>stack nivara"]
+  DEV -->|"frontend zip"| AMP["Amplify Hosting<br/>app nivara, branch main"]
+  DEV -->|"after deploy"| E2E["Live end-to-end<br/>check"]
+  CFN --> TBL[("DynamoDB table<br/>5 RCU / 5 WCU, TTL")]
+  CFN --> ROLE["IAM role<br/>least privilege"]
+  CFN --> FN["Lambda nivara-api<br/>1024 MB, 20 s, arm64"]
+  CFN --> FURL["Function URL<br/>CORS allow-list"]
+  CFN --> LG["Log group<br/>7-day retention"]
+  CFN --> AL["CloudWatch alarm<br/>Errors >= 5"]
+  S3 --> FN
+  classDef aws fill:#e8f2fb,stroke:#001c4b,color:#020001
+  class STS,S3,CFN,AMP,TBL,ROLE,FN,FURL,LG,AL aws

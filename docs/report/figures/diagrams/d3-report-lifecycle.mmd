@@ -1,0 +1,10 @@
+stateDiagram-v2
+  [*] --> UNVERIFIED: POST /incidents (public, rate-limited)
+  UNVERIFIED --> VERIFIED: responder verifies (audit entry)
+  UNVERIFIED --> REJECTED: responder rejects (audit entry)
+  VERIFIED --> VERIFIED: second review refused (409)
+  UNVERIFIED --> Stale: freshness < 0.25
+  VERIFIED --> Stale: freshness < 0.25
+  Stale --> Ignored: age > 24 h
+  REJECTED --> Ignored: excluded from risk
+  Ignored --> [*]: DynamoDB TTL after 30 days

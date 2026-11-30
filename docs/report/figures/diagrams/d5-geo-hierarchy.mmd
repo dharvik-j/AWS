@@ -1,0 +1,10 @@
+flowchart TB
+  IN["India (coordinate check 6.4-37.6 N, 68-97.5 E)"] --> ST["36 states and UTs<br/>ISO 3166-2 id · centre · bbox"]
+  ST --> DI["787 districts<br/>state from OSM boundary (769) or box (18)"]
+  ST --> CI["498 cities<br/>state from OSM boundary (all)"]
+  CI --> BP["Base place city:osm-n... or state:IN-XX<br/>BASE_MAP_ONLY: search · rain · reports"]
+  CI --> OR["Operational region pack<br/>mumbai-pilot · chennai-south · bengaluru-southeast"]
+  OR --> Z["300 m hex zones"]
+  OR --> RG["Road graph<br/>nodes · segments"]
+  OR --> SHL["Candidate shelters"]
+  OR --> HS["Cited flood history<br/>Mumbai only"]

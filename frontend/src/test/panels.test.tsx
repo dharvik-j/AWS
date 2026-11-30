@@ -68,27 +68,37 @@ describe('ReportPanel', () => {
   })
 })
 
-const route = (id: 'A' | 'B' | 'C', role: 'RECOMMENDED' | 'FASTEST' | 'ALTERNATIVE', eta: number, exposure: number) => ({
-  id, role, label: role === 'RECOMMENDED' ? 'Recommended (lower flood exposure)' : role === 'FASTEST' ? 'Fastest (ignores flood risk)' : 'Alternative',
-  recommended: role === 'RECOMMENDED', lengthM: 3000, etaMin: eta, exposure, maxRisk: 0.8, highRiskM: role === 'FASTEST' ? 640 : 0,
-  floodBlockedSegments: role === 'FASTEST' ? 1 : 0, closuresCrossed: 0, underpasses: 0, via: ['Sion Road'], segmentIds: [1, 2],
-  geometry: [[19.04, 72.86], [19.05, 72.87]] as [number, number][],
-})
+const route = (id: 'A' | 'B' | 'C', role: 'BALANCED' | 'SHORTEST' | 'LOWEST_DISRUPTION', eta: number, exposure: number) => {
+  const shortest = role === 'SHORTEST'
+  return {
+    id, role, label: role === 'BALANCED' ? 'Recommended' : shortest ? 'Shortest distance (ignores flooding)' : 'Lowest reported disruption',
+    recommended: role === 'BALANCED', lengthM: 3000, etaMin: eta, exposure, maxRisk: 0.8, highRiskM: shortest ? 640 : 0,
+    floodBlockedSegments: shortest ? 1 : 0, closuresCrossed: 0, underpasses: 0, via: ['Sion Road'], segmentIds: [1, 2],
+    geometry: [[19.04, 72.86], [19.05, 72.87]] as [number, number][],
+    evidence: { verifiedReportSegments: shortest ? 1 : 0, unverifiedReportSegments: shortest ? 2 : 0, reportsOnRoute: shortest ? 2 : 0, noRecentInformationM: 2000 },
+    information: shortest
+      ? { level: 'REPORTED_DISRUPTION' as const, text: 'Passes 3 stretches with reported flooding, 2 not yet checked.' }
+      : { level: 'LOWER_REPORTED_DISRUPTION' as const, text: 'No reported disruption on this route. Conditions are not verified.' },
+  }
+}
 
 describe('RouteResults', () => {
-  it('compares routes and explains the choice', () => {
+  it('compares routes, shows evidence and explains the trade-off', () => {
     const result: RouteResult = {
       mode: 'LIVE', travelMode: 'walk', confidence: 'MEDIUM', flags: [],
       snapped: { origin: { lat: 19.04, lon: 72.86, distanceM: 10 }, destination: { lat: 19.06, lon: 72.87, distanceM: 12 } },
-      routes: [route('B', 'RECOMMENDED', 46, 0.18), route('A', 'FASTEST', 41, 0.47)],
-      explanation: ['Recommended route takes 5 min longer.', 'It avoids 640 m of high-risk road.', 'Lower known flood exposure is not a guarantee of safety.'],
+      routes: [route('B', 'BALANCED', 46, 0.18), route('A', 'SHORTEST', 41, 0.47)],
+      comparison: { extraDistanceM: 1400, extraTimeMin: 5, exposureReduction: 0.29, highRiskAvoidedM: 640, reportedStretchesAvoided: 3, deepWaterStretchesAvoided: 1, closuresAvoided: 1 },
+      explanation: ['Recommended route avoids 1 stretch with confirmed deep water. It is 1.4 km longer than the shortest route (+5.0 min).', 'Lower reported disruption is not a guarantee of safety.'],
     }
     render(<RouteResults result={result} loading={false} error={null} ready />)
-    expect(screen.getByText('Recommended (lower flood exposure)')).toBeInTheDocument()
-    expect(screen.getByText('Fastest (ignores flood risk)')).toBeInTheDocument()
+    expect(screen.getByText('Recommended')).toBeInTheDocument()
+    expect(screen.getByText('Shortest distance (ignores flooding)')).toBeInTheDocument()
     expect(screen.getByText('Goes through 1 stretch with confirmed deep water')).toBeInTheDocument()
-    expect(screen.getByText('It avoids 640 m of high-risk road.')).toBeInTheDocument()
-    fireEvent.click(screen.getByText('Fastest (ignores flood risk)'))
+    expect(screen.getByText('2 stretches with unchecked reports')).toBeInTheDocument()
+    expect(screen.getByText('Passes 3 stretches with reported flooding, 2 not yet checked.')).toBeInTheDocument()
+    expect(screen.getByText('+1.4 km')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Shortest distance (ignores flooding)'))
     expect(appStub.setSelectedRoute).toHaveBeenCalledWith('A')
   })
 
@@ -106,7 +116,7 @@ describe('ShelterList', () => {
       mode: 'LIVE', travelMode: 'walk', origin: { lat: 19.04, lon: 72.86 }, excluded: [{ id: 'SH9', name: 'Flooded School', reason: 'SITE_CRITICAL' }],
       shelters: [{
         id: 'SH1', name: 'Municipal School', type: 'school', lat: 19.05, lon: 72.87, zoneId: 'Z001', rank: 1, score: 78, etaMin: 12,
-        distanceM: 900, capacity: null, occupancy: null, accessible: null, status: 'OPEN', verification: 'UNVERIFIED_CANDIDATE',
+        distanceM: 900, capacity: null, occupancy: null, accessible: null, status: 'OPEN', verification: 'UNVERIFIED_CANDIDATE', openConfirmed: false,
         demonstration: true, breakdown: {}, reasons: ['12 min walk on the lowest-exposure path (900 m)', 'capacity unknown'],
         provenance: { class: 'REFERENCE', demonstration: true },
       }],

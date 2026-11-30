@@ -2,8 +2,11 @@ import type {
   ApiErrorBody,
   Closure,
   Incident,
+  Insights,
   LatLon,
   Meta,
+  ResponderQueue,
+  RoadDetail,
   RouteResult,
   Scenario,
   ShelterResult,
@@ -93,6 +96,10 @@ export const api = {
     request<{ token: string; expiresAt: number; username: string }>('POST', '/api/v1/auth/login', { username, password }),
   me: () => request<{ username: string; expiresAt: number }>('GET', '/api/v1/auth/me'),
   resetDemo: () => request<{ seeded: number }>('POST', '/api/v1/demo/reset'),
+  incident: (id: string) => request<Incident & { audit: { at: string; action: string; by: string; note: string }[] }>('GET', `/api/v1/incidents/${encodeURIComponent(id)}`),
+  road: (segmentId: number) => request<RoadDetail>('GET', `/api/v1/roads/${segmentId}`),
+  responderQueue: () => request<ResponderQueue>('GET', '/api/v1/responder/queue'),
+  insights: (signal?: AbortSignal) => request<Insights>('GET', '/api/v1/insights', undefined, signal),
 }
 
 export interface RoadFeature {

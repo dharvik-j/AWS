@@ -42,6 +42,7 @@ export interface ZoneRisk {
   score: number
   level: Level
   breakdown: { rain: number; terrain: number; history: number; reports: number }
+  factorGroups: { environmental: number; susceptibility: number; reported: number }
   override: string | null
   confidence: { level: 'HIGH' | 'MEDIUM' | 'LOW'; reasons: string[] }
   incidents: { verified: number; unverified: number }
@@ -65,7 +66,7 @@ export interface ZonesPayload {
   indexNote: string
   rain: Rain
   zones: ZoneRisk[]
-  roads: [number, number, number, number][] // [segmentId, rho, blockedDrive, blockedWalk]
+  roads: [number, number, number, number, number][] // [segmentId, risk, blockedDrive, blockedWalk, condition]
   closures: number[]
   summary: Summary
   pack: string
@@ -87,12 +88,27 @@ export interface Incident {
   reviewedBy?: string
   reviewNote?: string
   provenance: Provenance
+  evidence?: Evidence | null
   message?: string
 }
 
+export interface Evidence {
+  hazard: number
+  ageMin: number
+  freshness: number
+  halfLifeH: number
+  stale: boolean
+  confidence: { score: number; level: 'HIGH' | 'MEDIUM' | 'LOW'; factors: { factor: string; points: number }[] }
+  corroboration: { reporters: number; duplicates: number; cluster: string }
+  location: { snapDistanceM: number | null; precision: 'precise' | 'approximate' | 'imprecise' }
+  segments: number[]
+}
+
+export type RouteRole = 'BALANCED' | 'SHORTEST' | 'LOWEST_DISRUPTION'
+
 export interface RouteOption {
   id: 'A' | 'B' | 'C'
-  role: 'RECOMMENDED' | 'FASTEST' | 'ALTERNATIVE'
+  role: RouteRole
   label: string
   recommended: boolean
   lengthM: number
@@ -103,6 +119,8 @@ export interface RouteOption {
   floodBlockedSegments: number
   closuresCrossed: number
   underpasses: number
+  evidence: { verifiedReportSegments: number; unverifiedReportSegments: number; reportsOnRoute: number; noRecentInformationM: number }
+  information: { level: 'INCOMPLETE' | 'REPORTED_DISRUPTION' | 'UNVERIFIED_RISK' | 'LOWER_REPORTED_DISRUPTION'; text: string }
   via: string[]
   segmentIds: number[]
   geometry: [number, number][]
@@ -113,10 +131,21 @@ export interface RouteResult {
   travelMode: TravelMode
   snapped: { origin: LatLon & { distanceM: number }; destination: LatLon & { distanceM: number } }
   routes: RouteOption[]
+  comparison: Partial<RouteComparison>
   explanation: string[]
   flags: string[]
   confidence: string
   error?: ApiErrorBody['error']
+}
+
+export interface RouteComparison {
+  extraDistanceM: number
+  extraTimeMin: number
+  exposureReduction: number
+  highRiskAvoidedM: number
+  reportedStretchesAvoided: number
+  deepWaterStretchesAvoided: number
+  closuresAvoided: number
 }
 
 export interface Shelter {
@@ -135,6 +164,7 @@ export interface Shelter {
   accessible: boolean | null
   status: string
   verification: string
+  openConfirmed: boolean
   demonstration: boolean
   breakdown: Record<string, number>
   reasons: string[]
@@ -210,4 +240,52 @@ export interface Meta {
 
 export interface ApiErrorBody {
   error: { code: string; message: string; details?: { field: string; issue: string }[]; requestId?: string }
+}
+
+export type RoadCondition = 'NO_REPORTS' | 'UNVERIFIED_REPORT' | 'VERIFIED_REPORT' | 'CONFIRMED_DEEP_WATER' | 'CLOSED'
+
+export interface RoadDetail {
+  segmentId: number
+  name: string | null
+  roadType: string
+  lengthM: number
+  underpass: boolean
+  bridge: boolean
+  condition: RoadCondition
+  risk: number
+  blockedFor: TravelMode[]
+  closure: Closure | null
+  reports: { id: string; status: IncidentStatus; severityLabel: string; ageMin: number; stale: boolean; confidence: string; snapDistanceM: number | null }[]
+  latestReportAgeMin: number | null
+  informationConfidence: string | null
+  note: string
+}
+
+export interface Priority {
+  score: number
+  band: 'HIGH' | 'MEDIUM' | 'LOW'
+  parts: Record<string, number>
+  reason: string
+}
+
+export interface QueueItem {
+  incident: Incident
+  evidence: Evidence | null
+  priority: Priority | null
+}
+
+export interface ResponderQueue {
+  pending: QueueItem[]
+  stale: QueueItem[]
+  verified: QueueItem[]
+  rejected: QueueItem[]
+}
+
+export interface Insights {
+  reports: { last48h: number; lastHour: number; awaitingCheck: number; verified: number; rejected: number; stale: number; corroborated: number; usableLocationPct: number | null; demoReports: number }
+  operations: { reviewed: number; medianMinutesToReview: number | null }
+  roads: { closed: number; withReports: number; confirmedDeepWater: number }
+  zones: Summary
+  shelters: { candidates: number; verified: number; knownCapacity: number }
+  rain: { state: string; ageMin: number | null }
 }

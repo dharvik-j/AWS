@@ -82,13 +82,17 @@ Overrides: verified severity ≥ 3 within 6 h → ≥ 80; verified severity 2 �
 
 Anchors: 50 mm/h is the storm-drain design intensity widely reported for Mumbai; 204.5 mm/24 h is IMD's "extremely heavy" threshold. The weights are expert heuristics and are **not calibrated**.
 
+## Evidence and routing
+
+Report evidence (hazard, confidence, freshness, corroboration, road links), road conditions, the three route strategies and responder triage are documented with every formula in [evidence-and-routing.md](evidence-and-routing.md). The summary below is the balanced (recommended) strategy.
+
 ## Route cost
 
 ```
 cost(edge) = (length / speed) · (1 + 4·ρ²) + 60 s if underpass and R > 0.3
 ```
 
-ρ = max(zone index/100 over zones the segment crosses, report factor for reports within 60 m); +0.25·R on underpasses, ×0.3 on bridges/flyovers. Closures are removed for every route; verified knee-deep water (drive) or waist-deep water (walk) within 35 m removes the segment for the recommended route. Unverified reports never block a road. Speeds: trunk 35, primary 30, secondary 25, tertiary 20, residential 15 km/h; walking 4.5 km/h.
+ρ = max(zone score/100 over zones the segment crosses, hazard × trust × freshness of each linked report); +0.25·R on underpasses, ×0.3 on bridges/flyovers. Closures are removed for every route; verified knee-deep water (drive) or waist-deep water (walk) within 35 m removes the segment for the recommended route. Unverified reports never block a road. Speeds: trunk 35, primary 30, secondary 25, tertiary 20, residential 15 km/h; walking 4.5 km/h.
 
 ## Data model (DynamoDB single table)
 

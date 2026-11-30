@@ -10,9 +10,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useMap } from 'react-leaflet'
 import type { RoadFeature, StaticGeo } from '../services/api'
 import { useApp } from '../state/context'
+import { api } from '../services/api'
 import type { ZonesPayload } from '../types/api'
 import { LEVEL_COLOR, rhoColor } from '../utils/format'
 import { CLOSURE_PICKS, nearestRoad, POINT_PICKS, selectedRouteSegments } from './geometry'
+import { escapeHtml, roadPopupHtml } from './roadPopup'
 
 function useLatest<T>(value: T) {
   const ref = useRef(value)
@@ -92,7 +94,7 @@ export function RoadsLayer({ geo, view, visible }: { geo: StaticGeo; view: Zones
   const map = useMap()
   const app = useApp()
   const layerRef = useRef<L.GeoJSON | null>(null)
-  const roadIndex = useRef(new Map<number, [number, number, number, number]>())
+  const roadIndex = useRef(new Map<number, ZonesPayload['roads'][number]>())
   const latest = useLatest({ app, view, visible })
 
   useEffect(() => {
@@ -111,15 +113,22 @@ export function RoadsLayer({ geo, view, visible }: { geo: StaticGeo; view: Zones
             a.handleMapClick({ lat: e.latlng.lat, lon: e.latlng.lng })
             return
           }
-          const st = roadIndex.current.get(f.id)
-          const closed = v?.closures.includes(f.id)
-          const rho = st ? Math.round(st[1] * 100) : 0
-          L.popup()
-            .setLatLng(e.latlng)
-            .setContent(
-              `<b>${f.properties.name || 'Unnamed road'}</b><br/><span style="color:#94a3b8">Segment ${f.id} · ${f.properties.hw}${f.properties.up ? ' · underpass' : ''}${f.properties.br ? ' · bridge/flyover' : ''}</span><br/>Flood risk here: <b>${rho}%</b>${closed ? '<br/><b style="color:#f87171">Closed</b>' : ''}${st && (st[2] || st[3]) && !closed ? '<br/><b style="color:#f87171">Responder confirmed deep water nearby</b>' : ''}`,
+          const popup = L.popup().setLatLng(e.latlng)
+          if (v?.mode === 'SIMULATED') {
+            // the road endpoint describes live conditions; in a simulation show the simulated figures
+            const st = roadIndex.current.get(f.id)
+            const rho = st ? Math.round(st[1] * 100) : 0
+            popup.setContent(
+              `<b>${escapeHtml(f.properties.name || 'Unnamed road')}</b><div style="color:#c4b5fd;font-size:11px">Simulation</div>Simulated flood risk: <b>${rho}%</b>${v.closures.includes(f.id) ? '<br/><b style="color:#f87171">Closed in this simulation</b>' : ''}`,
             )
-            .openOn(map)
+          } else {
+            popup.setContent('Loading road information…')
+            api
+              .road(f.id)
+              .then((detail) => popup.setContent(roadPopupHtml(detail)))
+              .catch(() => popup.setContent("Couldn't load this road's information. Please try again."))
+          }
+          popup.openOn(map)
         })
         lyr.on('mouseover', () => {
           const a = latest.current.app
@@ -150,6 +159,9 @@ export function RoadsLayer({ geo, view, visible }: { geo: StaticGeo; view: Zones
       if (closures.has(f.id)) return { color: '#ef4444', weight: 4.5, opacity: 1, dashArray: '5 5' }
       if (!visible) return { ...HIDDEN, weight: 3 }
       if (st && (mode === 'drive' ? st[2] : st[3])) return { color: '#ef4444', weight: 3.5, opacity: 0.95, dashArray: undefined }
+      // reported roads show their evidence: orange when checked, dashed amber when not yet checked
+      if (st && st[4] >= 2) return { color: '#fb923c', weight: 3.4, opacity: 0.95, dashArray: undefined }
+      if (st && st[4] === 1) return { color: '#fbbf24', weight: 3.2, opacity: 0.95, dashArray: '6 4' }
       if (st && st[1] >= 0.5)
         return { color: rhoColor(st[1]), weight: rank <= 3 ? 3.4 : 2.4, opacity: 0.95, dashArray: undefined }
       if (st && st[1] >= 0.25 && rank <= 4)

@@ -8,14 +8,13 @@ output is a disruption index, not a probability of flooding.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 
 from app.data.loader import CityPack
-from app.utils.geo import point_segment_distance
-from app.utils.timeutil import parse_iso
+from app.risk.evidence import Evidence, assess
 
-WEIGHTS_VERSION = "weights_v1"
+WEIGHTS_VERSION = "weights_v2"
 
 # rain normalisation anchors
 DRAIN_DESIGN_MM_HR = 50.0      # storm-drain design intensity publicly reported for Mumbai (see docs)
@@ -24,14 +23,7 @@ EXTREME_24H_MM = 204.5         # IMD "extremely heavy" 24-hour threshold
 
 POINTS = {"rain": 35.0, "terrain": 15.0, "history": 15.0, "reports": 35.0}
 RAIN_BASE_SHARE = 0.4  # rain points = 35 * R * (0.4 + 0.6 * S): rain hurts low-lying zones most
-STATUS_WEIGHT_ZONE = {"VERIFIED": 1.0, "UNVERIFIED": 0.35, "REJECTED": 0.0}
-STATUS_WEIGHT_ROAD = {"VERIFIED": 1.0, "UNVERIFIED": 0.6, "REJECTED": 0.0}
-SEVERITY_ROAD_FACTOR = {1: 0.3, 2: 0.6, 3: 0.85, 4: 1.0}
 NEIGHBOUR_WEIGHT = 0.4
-REPORT_HALF_LIFE_H = 3.0
-REPORT_MAX_AGE_H = 24.0
-ROAD_REPORT_RADIUS_M = 60.0
-ROAD_BLOCK_RADIUS_M = 35.0
 
 
 def _count(n: int, noun: str) -> str:
@@ -64,6 +56,9 @@ class RiskState:
     rain: dict
     incidents: list[dict]
     mode: str  # LIVE | SIMULATED
+    evidence: dict[str, Evidence] = field(default_factory=dict)
+    condition: list[int] = field(default_factory=list)  # per segment, ROAD_* code
+    road_reports: dict[int, list[str]] = field(default_factory=dict)  # segment -> linked report ids
 
 
 def rain_hazard(rain: dict) -> float:
@@ -75,9 +70,12 @@ def rain_hazard(rain: dict) -> float:
     return clamp01(max(r1 / DRAIN_DESIGN_MM_HR, r3 / R3_ANCHOR_MM, r24 / EXTREME_24H_MM))
 
 
-def _age_hours(inc: dict, now: datetime) -> float:
-    created = parse_iso(inc["createdAt"])
-    return max(0.0, (now - created).total_seconds() / 3600.0)
+# Road conditions, from strongest to weakest evidence. The map and route explanations use these codes.
+ROAD_NO_REPORTS, ROAD_UNVERIFIED, ROAD_VERIFIED, ROAD_IMPASSABLE, ROAD_CLOSED = 0, 1, 2, 3, 4
+ROAD_CONDITION_NAMES = {
+    ROAD_NO_REPORTS: "NO_REPORTS", ROAD_UNVERIFIED: "UNVERIFIED_REPORT", ROAD_VERIFIED: "VERIFIED_REPORT",
+    ROAD_IMPASSABLE: "CONFIRMED_DEEP_WATER", ROAD_CLOSED: "CLOSED",
+}
 
 
 def compute(pack: CityPack, rain: dict, incidents: list[dict], closures: set[int], now: datetime, mode: str = "LIVE") -> RiskState:
@@ -85,36 +83,37 @@ def compute(pack: CityPack, rain: dict, incidents: list[dict], closures: set[int
     gate = min(1.0, R / 0.3) if R > 0 else 0.0
     rain_fresh = rain.get("state") in ("LIVE", "SIMULATED")
 
-    active = [i for i in incidents if i.get("status") != "REJECTED" and _age_hours(i, now) <= REPORT_MAX_AGE_H]
+    evidence = assess(pack, incidents, now)
+    active = [i for i in incidents if i["id"] in evidence]
 
-    # ---- community evidence per zone
-    evidence: dict[str, float] = {}
-    stats: dict[str, dict] = {zid: {"verified": 0, "unverified": 0, "maxVerifiedSev": 0,
-                                    "corroborating": set(), "near": 0} for zid in pack.zones}
+    # ---- community evidence per zone: each report weighted by its trust and freshness
+    weight: dict[str, float] = {}
+    stats: dict[str, dict] = {zid: {"verified": 0, "unverified": 0, "maxVerifiedSev": 0, "corroborated": False, "near": 0}
+                              for zid in pack.zones}
     for inc in active:
         zid = inc.get("zoneId")
         if zid not in pack.zones:
             continue
-        age_h = _age_hours(inc, now)
-        w = STATUS_WEIGHT_ZONE.get(inc["status"], 0.0) * (inc["severity"] / 4.0) * 0.5 ** (age_h / REPORT_HALF_LIFE_H)
-        evidence[zid] = evidence.get(zid, 0.0) + w
+        ev = evidence[inc["id"]]
+        w = ev.trust * (inc["severity"] / 4.0) * ev.freshness
+        weight[zid] = weight.get(zid, 0.0) + w
         st = stats[zid]
         if inc["status"] == "VERIFIED":
             st["verified"] += 1
-            if age_h <= 6:
+            if ev.age_min <= 360 and not ev.stale:
                 st["maxVerifiedSev"] = max(st["maxVerifiedSev"], inc["severity"])
         else:
             st["unverified"] += 1
-            if inc["severity"] >= 2 and age_h <= 2:
-                st["corroborating"].add(inc.get("reporterKey") or inc["id"])
+            if ev.corroborating >= 2 and inc["severity"] >= 2 and ev.age_min <= 120:
+                st["corroborated"] = True
         for nb in pack.zones[zid]["neighbours"]:
-            evidence[nb] = evidence.get(nb, 0.0) + w * NEIGHBOUR_WEIGHT
+            weight[nb] = weight.get(nb, 0.0) + w * NEIGHBOUR_WEIGHT
             stats[nb]["near"] += 1
 
     zones_out, zone_score = [], {}
     for zid, z in pack.zones.items():
         S, H = z["susceptibility"], z["history"]
-        C = 1.0 - math.exp(-evidence.get(zid, 0.0))
+        C = 1.0 - math.exp(-weight.get(zid, 0.0))
         pts = {
             "rain": round(POINTS["rain"] * R * (RAIN_BASE_SHARE + (1 - RAIN_BASE_SHARE) * S), 1),
             "terrain": round(POINTS["terrain"] * S * gate, 1),
@@ -128,7 +127,7 @@ def compute(pack: CityPack, rain: dict, incidents: list[dict], closures: set[int
             score, override = 80.0, "VERIFIED_SEVERE_REPORT"
         elif st["maxVerifiedSev"] == 2 and score < 60:
             score, override = 60.0, "VERIFIED_KNEE_DEEP_REPORT"
-        elif len(st["corroborating"]) >= 3 and score < 55:
+        elif st["corroborated"] and score < 55:
             score, override = 55.0, "CORROBORATED_COMMUNITY_REPORTS"
         score = round(score)
 
@@ -157,6 +156,11 @@ def compute(pack: CityPack, rain: dict, incidents: list[dict], closures: set[int
             "score": score,
             "level": classify(score),
             "breakdown": pts,
+            "factorGroups": {
+                "environmental": pts["rain"],
+                "susceptibility": round(pts["terrain"] + pts["history"], 1),
+                "reported": pts["reports"],
+            },
             "override": override,
             "confidence": {"level": level, "reasons": reasons},
             "incidents": {"verified": st["verified"], "unverified": st["unverified"]},
@@ -167,43 +171,48 @@ def compute(pack: CityPack, rain: dict, incidents: list[dict], closures: set[int
             "history": {"value": H, "spots": z["historySpots"]},
         })
 
-    seg_rho, blocked = _segment_risk(pack, zone_score, R, active, closures)
+    seg_rho, blocked, condition, road_reports = _segment_risk(pack, zone_score, R, active, evidence, closures)
     return RiskState(zones=zones_out, zone_score=zone_score, seg_rho=seg_rho, blocked=blocked,
-                     closures=set(closures), rain_r=R, rain=rain, incidents=active, mode=mode)
+                     closures=set(closures), rain_r=R, rain=rain, incidents=active, mode=mode,
+                     evidence=evidence, condition=condition, road_reports=road_reports)
 
 
-def _segment_risk(pack: CityPack, zone_score: dict[str, float], R: float, incidents: list[dict], closures: set[int]):
+def _segment_risk(pack: CityPack, zone_score: dict[str, float], R: float, incidents: list[dict],
+                  evidence: dict[str, Evidence], closures: set[int]):
+    """Per-segment risk (0-1), blocked segments per travel mode, road condition and linked reports.
+
+    A report only affects the roads it is linked to (see evidence.associate). Its influence is
+    hazard x trust x freshness, so an unverified report adds a proportional penalty; only a fresh,
+    verified report of knee-deep (driving) or waist-deep (walking) water blocks a road.
+    """
     rho = [0.0] * len(pack.segments)
     for s in pack.segments:
         rho[s.id] = max((zone_score.get(z, 0.0) for z in s.zones), default=0.0) / 100.0
 
+    condition = [ROAD_NO_REPORTS] * len(pack.segments)
+    road_reports: dict[int, list[str]] = {}
     blocked = {"drive": set(closures), "walk": set(closures)}
     for inc in incidents:
-        zid = inc.get("zoneId")
-        if zid not in pack.zones:
-            continue
-        candidates = set(pack.zone_segments.get(zid, []))
-        for nb in pack.zones[zid]["neighbours"]:
-            candidates.update(pack.zone_segments.get(nb, []))
-        px, py = pack.proj.xy(inc["lat"], inc["lon"])
-        factor = SEVERITY_ROAD_FACTOR.get(inc["severity"], 0.3) * STATUS_WEIGHT_ROAD.get(inc["status"], 0.0)
-        for sid in candidates:
-            pts = pack.seg_xy[sid]
-            d = min(point_segment_distance(px, py, *pts[k], *pts[k + 1]) for k in range(len(pts) - 1))
-            if d <= ROAD_REPORT_RADIUS_M:
-                rho[sid] = max(rho[sid], factor)
-                if inc["status"] == "VERIFIED" and d <= ROAD_BLOCK_RADIUS_M:
-                    if inc["severity"] >= 2:
-                        blocked["drive"].add(sid)
-                    if inc["severity"] >= 3:
-                        blocked["walk"].add(sid)
+        ev = evidence[inc["id"]]
+        verified_fresh = inc["status"] == "VERIFIED" and not ev.stale
+        for sid in ev.segments:
+            road_reports.setdefault(sid, []).append(inc["id"])
+            rho[sid] = max(rho[sid], ev.influence)
+            condition[sid] = max(condition[sid], ROAD_VERIFIED if inc["status"] == "VERIFIED" else ROAD_UNVERIFIED)
+            if verified_fresh and inc["severity"] >= 2:
+                blocked["drive"].add(sid)
+                condition[sid] = max(condition[sid], ROAD_IMPASSABLE)
+            if verified_fresh and inc["severity"] >= 3:
+                blocked["walk"].add(sid)
 
+    for sid in closures:
+        condition[sid] = ROAD_CLOSED
     for s in pack.segments:
         if s.underpass:
             rho[s.id] = min(1.0, rho[s.id] + 0.25 * R)
         if s.bridge:
             rho[s.id] *= 0.3
-    return rho, blocked
+    return rho, blocked, condition, road_reports
 
 
 def summary(zones: list[dict]) -> dict:

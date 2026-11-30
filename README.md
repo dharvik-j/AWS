@@ -20,15 +20,20 @@ The same Mumbai streets flood every monsoon; news reports from 2022 to 2025 name
 
 ## Features
 
+NIVARA's core idea: it doesn't just show where people reported flooding — it weighs that evidence and shows how it changes the way you should travel.
+
 | Feature | What it does |
 |---|---|
-| Flood map | 210 hexagonal zones and 9,264 OpenStreetMap road segments, coloured by flood score. Also shows reports, closed roads, candidate shelters, waterways and five spots with documented past flooding (each linked to its news source). Click a zone to see why it has its score. |
-| Reporting | Pick a spot (GPS or map), choose the depth (ankle / knee / waist / above waist) and what's happening, and add an optional note. Checked in the browser and on the server, saved, and shown as **unverified**. |
-| Responder tools | Sign in, verify or reject reports (each decision is logged), close and reopen roads, and reset the demo data. |
-| Flood score | A 0–100 score per zone from rainfall, low-lying ground, past flooding and reports. Shown as Low / Moderate / High / Critical, with the breakdown, a confidence level and the data sources. |
-| Routing | A* search over the road network. Each road costs its travel time, made longer by its flood risk. Closed roads, and roads where a responder confirmed deep water, are left out. The fastest route is shown alongside for comparison, with a plain explanation of the difference. |
-| Shelters | Sites ranked by travel time avoiding flooded roads, the site's own flood score, and what is known about it. Unknown capacity is shown as unknown. |
+| Trust-aware reports | Every report gets a hazard (from the reported depth) and a separate confidence score built from visible factors: checked by a responder or not, other people reporting the same thing, how recent it is, how precisely it's placed, whether it has a description. Reports fade with time and are marked stale; repeat submissions from the same person aren't double-counted. |
+| Road intelligence | Each report is linked to the road segments it actually describes (nearest road, never more than 60 m away). Every road has a condition — closed, confirmed deep water, reported and checked, reported and unchecked, or no recent reports — and clicking it shows the reports behind it, their age and confidence. |
+| Evidence-aware routing | Shortest-distance, recommended and lowest-disruption routes from A* search. Closed roads and fresh verified deep water are removed; unchecked reports only add a proportional penalty. Each route states what it passes through and whether its information is incomplete, and the recommendation shows exactly what it gains and costs against the shortest route. |
+| Responder triage | Unverified reports ranked by an explainable priority (depth, freshness, corroboration, road importance, nearby shelter) with a plain-language reason. Separate stale, verified and rejected lists; every decision is logged with who made it. |
+| Flood score | A 0–100 score per zone from rainfall (environmental), low-lying ground and past flooding (susceptibility) and reports (weighted by their evidence). Low / Moderate / High / Critical, with the breakdown, a confidence level and sources. |
+| Shelters | Sites ranked by travel time avoiding flooded roads, the site's own flood score and what is known about it. Unknown capacity stays unknown; no site is ever shown as open unless that is confirmed. |
+| Situation summary | Reports awaiting a check, verified, stale, closed roads, roads with reports, critical zones and median review time — all computed from stored records, with demo data excluded. |
 | Simulator | Set rainfall, add simulated reports, close roads. Zones, roads, routes and shelters update together, and everything is marked **Simulation**. Nothing is saved. |
+
+How it all works, with every formula: [docs/evidence-and-routing.md](docs/evidence-and-routing.md). What the prototype measures and how a pilot should be evaluated: [docs/impact-measurement.md](docs/impact-measurement.md).
 
 Everything on screen is labelled as live, reported by the public, verified, simulated or demo, old (stale), unavailable, or open data. See [docs/data-provenance.md](docs/data-provenance.md).
 
@@ -103,7 +108,7 @@ Fetches OpenStreetMap data via Overpass and elevation via Open-Meteo (cached in 
 ## Testing
 
 ```powershell
-cd backend; py -m pytest -q                   # 45 tests (API, engine, routing, DynamoDB via moto, frontend contract)
+cd backend; py -m pytest -q                   # 60 tests (API, evidence, routing, triage, DynamoDB via moto, frontend contract)
 cd frontend; npm test                         # 20 tests
 py scripts/e2e_journey.py --api http://localhost:8000 --web http://localhost:5173 --credentials backend/.localdata/responder-credentials.txt
 ```

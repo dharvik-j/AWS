@@ -78,12 +78,15 @@ def rank(pack: CityPack, state: RiskState, lat: float, lon: float, mode: str, st
             acc = sh.get("accessible")
             reasons.append("step-free access unknown" if acc is None else ("step-free access" if acc else "not step-free"))
         reasons.append("responder-verified shelter" if verified else "candidate site from OpenStreetMap, not an official shelter")
+        if not (verified and sh.get("status") == "OPEN"):
+            reasons.append("not confirmed as open or accepting people")
 
         results.append({
             "id": sh["id"], "name": sh["name"], "type": sh["type"], "lat": sh["lat"], "lon": sh["lon"],
             "zoneId": sh["zoneId"], "score": score, "etaMin": eta, "distanceM": m["lengthM"],
             "capacity": sh.get("capacity"), "occupancy": sh.get("occupancy"), "accessible": sh.get("accessible"),
             "status": sh.get("status", "OPEN"), "verification": sh.get("verification"),
+            "openConfirmed": bool(verified and sh.get("status") == "OPEN"),
             "demonstration": sh.get("demonstration", True),
             "breakdown": {"access": round(access, 1), "siteExposure": round(site, 1), "routeExposure": round(route, 1),
                           "capacity": round(capacity, 1), "dataConfidence": confidence, "accessibility": access_pen},

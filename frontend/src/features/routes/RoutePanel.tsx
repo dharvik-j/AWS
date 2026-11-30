@@ -6,9 +6,9 @@ import type { LatLon, Place, RouteOption, RouteResult } from '../../types/api'
 import { km, plural } from '../../utils/format'
 
 const ROLE_COLOR: Record<RouteOption['role'], string> = {
-  RECOMMENDED: '#22d3ee',
-  FASTEST: '#f59e0b',
-  ALTERNATIVE: '#a5b4fc',
+  BALANCED: '#22d3ee',
+  SHORTEST: '#f59e0b',
+  LOWEST_DISRUPTION: '#a5b4fc',
 }
 
 export function RoutePanel() {
@@ -142,6 +142,40 @@ function PointField(props: {
   )
 }
 
+const INFO_STYLE: Record<RouteOption['information']['level'], string> = {
+  INCOMPLETE: 'bg-rose-500/10 text-rose-200',
+  REPORTED_DISRUPTION: 'bg-amber-400/10 text-amber-200',
+  UNVERIFIED_RISK: 'bg-ink-700 text-slate-300',
+  LOWER_REPORTED_DISRUPTION: 'bg-ink-700 text-slate-300',
+}
+
+/** Measured gain and cost of the recommendation against the shortest route. */
+function TradeOff({ result }: { result: RouteResult }) {
+  const c = result.comparison
+  if (c.extraDistanceM === undefined) return null
+  const rows: [string, string][] = [
+    ['Extra distance', c.extraDistanceM >= 0 ? `+${km(c.extraDistanceM)}` : `−${km(-c.extraDistanceM)}`],
+    ['Extra time', `${(c.extraTimeMin ?? 0) >= 0 ? '+' : ''}${c.extraTimeMin} min`],
+    ['Deep-water stretches avoided', String(c.deepWaterStretchesAvoided ?? 0)],
+    ['Reported stretches avoided', String(c.reportedStretchesAvoided ?? 0)],
+    ['Road closures avoided', String(c.closuresAvoided ?? 0)],
+    ['High-risk road avoided', km(c.highRiskAvoidedM ?? 0)],
+  ]
+  return (
+    <Card>
+      <SectionTitle>Recommended vs. shortest</SectionTitle>
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+        {rows.map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt className="text-slate-400">{k}</dt>
+            <dd className="tabular text-right text-slate-100">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
+  )
+}
+
 export function RouteResults({ result, loading, error, ready }: { result: RouteResult | null; loading: boolean; error: string | null; ready: boolean }) {
   const app = useApp()
   if (!ready)
@@ -198,11 +232,16 @@ export function RouteResults({ result, loading, error, ready }: { result: RouteR
                 <span>On high-risk roads: <b className="text-slate-200">{km(r.highRiskM)}</b></span>
                 {r.underpasses > 0 && <span>Underpasses: <b className="text-slate-200">{r.underpasses}</b></span>}
                 {r.floodBlockedSegments > 0 && <span className="text-rose-300">Goes through {plural(r.floodBlockedSegments, 'stretch', 'stretches')} with confirmed deep water</span>}
+                {r.evidence.unverifiedReportSegments > 0 && (
+                  <span className="text-amber-300">{plural(r.evidence.unverifiedReportSegments, 'stretch', 'stretches')} with unchecked reports</span>
+                )}
               </div>
+              <p className={cx('mt-2 rounded px-2 py-1 text-[11px]', INFO_STYLE[r.information.level])}>{r.information.text}</p>
             </button>
           </li>
         ))}
       </ul>
+      <TradeOff result={result} />
       <Card>
         <SectionTitle>Why we suggest this one</SectionTitle>
         <ul className="space-y-1.5 text-xs text-slate-300">

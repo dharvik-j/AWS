@@ -10,9 +10,9 @@ import { CLOSURE_PICKS, POINT_PICKS } from './geometry'
 import { MapController, RoadsLayer, WaterwaysLayer, ZonesLayer } from './VectorLayers'
 
 const ROUTE_STYLE: Record<RouteOption['role'], { color: string; dash?: string }> = {
-  RECOMMENDED: { color: '#22d3ee' },
-  FASTEST: { color: '#f59e0b', dash: '8 7' },
-  ALTERNATIVE: { color: '#a5b4fc', dash: '2 6' },
+  BALANCED: { color: '#22d3ee' },
+  SHORTEST: { color: '#f59e0b', dash: '8 7' },
+  LOWEST_DISRUPTION: { color: '#a5b4fc', dash: '2 6' },
 }
 
 export function FloodMap() {
@@ -132,6 +132,20 @@ export function FloodMap() {
                     {i.provenance.class === 'SIMULATED' ? 'Demo data, not a real report' : { UNVERIFIED: 'Not yet checked', VERIFIED: 'Checked by a responder', REJECTED: 'Rejected' }[i.status]}
                   </div>
                   {i.description && <div>{i.description}</div>}
+                  {i.evidence && (
+                    <div style={{ marginTop: 6, fontSize: 11.5 }}>
+                      <div>
+                        Information confidence: <b>{i.evidence.confidence.level.toLowerCase()}</b>
+                        {i.evidence.stale && <span style={{ color: '#fb7185' }}> · stale</span>}
+                      </div>
+                      {i.evidence.corroboration.reporters > 0 && (
+                        <div>Backed by {i.evidence.corroboration.reporters} other {i.evidence.corroboration.reporters === 1 ? 'person' : 'people'} nearby</div>
+                      )}
+                      <div style={{ color: '#94a3b8' }}>
+                        {i.evidence.segments.length ? `Linked to ${i.evidence.segments.length} road ${i.evidence.segments.length === 1 ? 'segment' : 'segments'}` : 'Not close enough to a mapped road to affect routes'}
+                      </div>
+                    </div>
+                  )}
                   <div style={{ color: '#94a3b8', fontSize: 11, marginTop: 4 }}>
                     {dateTimeIST(i.createdAt)} ({timeAgo(i.createdAt)}) · zone {i.zoneId}
                   </div>

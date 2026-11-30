@@ -33,6 +33,12 @@ Rain alerts cover the whole city. Waterlogging reports are scattered across What
 
 ## What's different
 
+The combination matters more than any single algorithm (A*, additive scoring and time decay are all standard): reports are weighed as evidence, that evidence is attached to specific roads, and routes, zone scores and the responder queue all read from the same evidence.
+
+- **Trust-aware reports:** each report has a hazard and a separate, explained confidence score; reports fade with time, become stale, and repeat submissions aren't double-counted.
+- **Road-level intelligence:** reports are linked to the actual road segments they describe, so every road has a condition you can inspect.
+- **Responder triage:** unverified reports are ranked by an explainable priority, so the most important ones get checked first.
+
 - **Routes that know about water:** knee-deep water closes a road to cars but not to people walking; underpasses are treated as riskier in rain and flyovers as safer.
 - **Every item says where it came from:** live, reported, verified, simulated or demo, stale or unavailable. If live rain can't be fetched, the app says so instead of quietly showing something else.
 - **Scores you can check:** click a zone and you see exactly how much rain, terrain, past flooding and reports each added.

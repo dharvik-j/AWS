@@ -9,9 +9,10 @@ from app.api.scenario import parse_scenario
 from app.api.validation import Validator, location
 from app.config import get_settings
 from app.data.loader import get_pack
-from app.risk.engine import WEIGHTS_VERSION, RiskState, summary
+from app.risk.engine import ROAD_CONDITION_NAMES, WEIGHTS_VERSION, RiskState, summary
+from app.risk.evidence import assess
 from app.routing.router import RoutingError, plan
-from app.services import auth, incidents as incident_svc
+from app.services import auth, incidents as incident_svc, triage
 from app.services.state import live_state, scenario_state, since_id
 from app.services.store import ConflictError, get_store
 from app.shelters.ranking import rank
@@ -68,8 +69,9 @@ def zones_payload(state: RiskState) -> dict:
     roads = []
     for sid, rho in enumerate(state.seg_rho):
         bd, bw = sid in state.blocked["drive"], sid in state.blocked["walk"]
-        if rho >= 0.15 or bd or bw:
-            roads.append([sid, round(rho, 2), int(bd), int(bw)])
+        cond = state.condition[sid] if state.condition else 0
+        if rho >= 0.15 or bd or bw or cond:
+            roads.append([sid, round(rho, 2), int(bd), int(bw), cond])
     zone_prov = {"class": "SIMULATED" if state.mode == "SIMULATED" else "LIVE",
                  "source": "NIVARA rule-based index " + WEIGHTS_VERSION}
     return {
@@ -84,6 +86,12 @@ def zones_payload(state: RiskState) -> dict:
         "summary": summary(state.zones),
         "pack": pack.config["packId"],
     }
+
+
+def _with_evidence(item: dict, evidence: dict) -> dict:
+    """Public view of a report plus its evidence assessment (None once rejected or older than a day)."""
+    ev = evidence.get(item["id"])
+    return {**incident_svc.public_view(item), "evidence": ev.to_dict() if ev else None}
 
 
 def closure_view(c: dict) -> dict:
@@ -134,7 +142,8 @@ def list_incidents(req: Request) -> Response:
     if status:
         items = [i for i in items if i["status"] == status]
     items.sort(key=lambda i: i["id"], reverse=True)
-    return ok({"incidents": [incident_svc.public_view(i) for i in items], "count": len(items)})
+    evidence = assess(get_pack(), items, utcnow())
+    return ok({"incidents": [_with_evidence(i, evidence) for i in items], "count": len(items)})
 
 
 @router.route("POST", "/api/v1/incidents")
@@ -170,7 +179,9 @@ def get_incident(req: Request) -> Response:
     item = get_store().get_incident(req.params["id"])
     if item is None:
         raise ApiError(404, "NOT_FOUND", "That report no longer exists.")
-    return ok({**incident_svc.public_view(item), "audit": get_store().list_audit(item["id"])})
+    nearby = get_store().list_incidents(since_id(48))
+    evidence = assess(get_pack(), nearby if any(i["id"] == item["id"] for i in nearby) else nearby + [item], utcnow())
+    return ok({**_with_evidence(item, evidence), "audit": get_store().list_audit(item["id"])})
 
 
 @router.route("PATCH", "/api/v1/incidents/{id}/verify")
@@ -326,3 +337,55 @@ def demo_reset(req: Request) -> Response:
 
     created = incident_svc.reset_demo(pack.zone_of, nearest)
     return ok({"seeded": len(created), "incidents": [incident_svc.public_view(i) for i in created]})
+
+
+@router.route("GET", "/api/v1/roads/{segmentId}")
+def road_detail(req: Request) -> Response:
+    """What NIVARA knows about one road segment right now, and how sure it is."""
+    pack = get_pack()
+    try:
+        sid = int(req.params["segmentId"])
+        seg = pack.segments[sid]
+    except (ValueError, IndexError):
+        raise ApiError(404, "NOT_FOUND", "There is no road segment with that id.")
+    state = live_state()
+    linked = [i for i in state.incidents if i["id"] in state.road_reports.get(sid, [])]
+    reports = []
+    for inc in sorted(linked, key=lambda i: i["id"], reverse=True):
+        ev = state.evidence[inc["id"]]
+        reports.append({"id": inc["id"], "status": inc["status"], "severityLabel": incident_svc.SEVERITY_LABELS[inc["severity"]],
+                        "ageMin": round(ev.age_min), "stale": ev.stale, "confidence": ev.level,
+                        "snapDistanceM": None if ev.snap_m is None else round(ev.snap_m)})
+    closure = next((c for c in get_store().list_closures() if int(c["segmentId"]) == sid), None)
+    condition = state.condition[sid]
+    return ok({
+        "segmentId": sid, "name": seg.name or None, "roadType": seg.highway, "lengthM": round(seg.length),
+        "underpass": seg.underpass, "bridge": seg.bridge,
+        "condition": ROAD_CONDITION_NAMES[condition],
+        "risk": round(state.seg_rho[sid], 2),
+        "blockedFor": [m for m in ("drive", "walk") if sid in state.blocked[m]],
+        "closure": closure_view(closure) if closure else None,
+        "reports": reports,
+        "latestReportAgeMin": min((r["ageMin"] for r in reports), default=None),
+        "informationConfidence": max((state.evidence[i["id"]].level for i in linked),
+                                     key=["LOW", "MEDIUM", "HIGH"].index, default=None),
+        "note": ("Reports are linked to the nearest mapped road within 60 m; a report between two roads may be linked to both."
+                 if reports else "No recent reports on this road. Its risk comes from the zone it is in."),
+        "mode": "LIVE",
+    })
+
+
+@router.route("GET", "/api/v1/responder/queue")
+def responder_queue(req: Request) -> Response:
+    require_responder(req)
+    items = get_store().list_incidents(since_id(48))
+    return ok(triage.queue(get_pack(), items, utcnow()))
+
+
+@router.route("GET", "/api/v1/insights")
+def insights(req: Request) -> Response:
+    pack = get_pack()
+    state = live_state()
+    items = get_store().list_incidents(since_id(48))
+    return ok(triage.insights(pack, items, state, utcnow()))
+

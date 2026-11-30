@@ -28,8 +28,11 @@ Every response carries an `X-Request-Id` header that matches the Lambda log line
 |---|---|---|---|
 | GET | `/health` | — | Liveness, version, storage mode, map-data snapshot date |
 | GET | `/api/v1/meta` | — | Pilot area, cited historical spots, stations/hospitals, categories, severity labels |
-| GET | `/api/v1/zones` | — | Live score for every zone, roads with risk ≥ 0.15 or blocked, closures, rain |
-| GET | `/api/v1/incidents?sinceHours=48&status=` | — | Reports, newest first |
+| GET | `/api/v1/zones` | — | Live score for every zone; roads as `[segmentId, risk, blockedDrive, blockedWalk, condition]` (condition 0 no reports · 1 unchecked report · 2 checked report · 3 confirmed deep water · 4 closed) |
+| GET | `/api/v1/roads/{segmentId}` | — | One road: condition, risk, travel modes it is closed to, linked reports with age and confidence, closure details |
+| GET | `/api/v1/insights` | — | Situation figures from stored records (demo data excluded): reports by status, stale, corroborated, review time, roads, zones, shelters |
+| GET | `/api/v1/responder/queue` | Responder | Reports split into `pending` (by priority, with reason), `stale`, `verified`, `rejected`, each with its evidence |
+| GET | `/api/v1/incidents?sinceHours=48&status=` | — | Reports, newest first, each with an `evidence` assessment (hazard, freshness, stale, confidence with factors, corroboration, linked road segments) |
 | POST | `/api/v1/incidents` | — (rate-limited) | Submit a report |
 | GET | `/api/v1/incidents/{id}` | — | One report with its review history |
 | PATCH | `/api/v1/incidents/{id}/verify` | Responder | `{"decision": "VERIFIED" \| "REJECTED", "note": "..."}` |
@@ -69,7 +72,7 @@ POST /api/v1/routes
 { "origin": { "lat": 19.01625, "lon": 72.85223 }, "destination": { "lat": 19.06528, "lon": 72.87938 }, "mode": "drive" }
 ```
 
-Returns up to three options — `RECOMMENDED`, `FASTEST` (ignores flooding, shown for comparison) and `ALTERNATIVE` — each with `etaMin`, `lengthM`, `exposure` (length-weighted average risk 0–1), `highRiskM`, `floodBlockedSegments`, `segmentIds` and `geometry` (`[lat, lon]` pairs), plus an `explanation` list.
+Returns up to three options — `BALANCED` (recommended), `SHORTEST` (ignores flooding, for comparison) and `LOWEST_DISRUPTION` — each with `etaMin`, `lengthM`, `exposure` (length-weighted average risk 0–1), `highRiskM`, `floodBlockedSegments`, `evidence` (stretches with checked/unchecked reports, linked reports, distance with no recent information), `information` (level and sentence), `segmentIds` and `geometry` (`[lat, lon]` pairs). Also `comparison` (extra distance/time vs. shortest, deep-water and reported stretches avoided, closures avoided) and an `explanation` list generated from those numbers.
 
 ### Run a scenario
 

@@ -1,7 +1,9 @@
 import { ArrowLeft, CloudRain, ExternalLink, Info, MapPin, Mountain, Waves } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Card, EmptyState, ErrorNote, LevelBadge, ProvenanceBadge, SectionTitle, Skeleton } from '../../components/ui'
+import { api } from '../../services/api'
 import { useApp } from '../../state/context'
-import type { Rain, ZoneRisk } from '../../types/api'
+import type { Insights, Rain, ZoneRisk } from '../../types/api'
 import { clockIST, LEVEL_COLOR, plural, timeAgo } from '../../utils/format'
 import { IncidentFeed } from '../incidents/IncidentFeed'
 
@@ -21,10 +23,62 @@ export function OverviewPanel() {
   return (
     <div className="space-y-4">
       {app.liveError && !app.isSim && <ErrorNote onRetry={app.refreshLive}>{app.liveError}</ErrorNote>}
+      <SituationSummary />
       <RainCard rain={app.view?.rain} />
       <TopZones />
       <IncidentFeed />
     </div>
+  )
+}
+
+/** Real figures only: computed by the backend from stored reports and the live risk state. */
+function SituationSummary() {
+  const app = useApp()
+  const [data, setData] = useState<Insights | null>(null)
+  const [failed, setFailed] = useState(false)
+  const stamp = app.live?.generatedAt
+  useEffect(() => {
+    const ctrl = new AbortController()
+    api
+      .insights(ctrl.signal)
+      .then((d) => {
+        setData(d)
+        setFailed(false)
+      })
+      .catch((e) => (e as Error).name !== 'AbortError' && setFailed(true))
+    return () => ctrl.abort()
+  }, [stamp])
+
+  if (failed) return null
+  if (!data) return <Skeleton className="h-28" />
+  const r = data.reports
+  const cells: [string, number | string, string?][] = [
+    ['Awaiting a check', r.awaitingCheck, r.awaitingCheck ? 'text-amber-200' : undefined],
+    ['Verified', r.verified],
+    ['Closed roads', data.roads.closed, data.roads.closed ? 'text-rose-200' : undefined],
+    ['Roads with reports', data.roads.withReports],
+    ['Critical zones', data.zones.CRITICAL, data.zones.CRITICAL ? 'text-rose-200' : undefined],
+    ['Stale reports', r.stale],
+  ]
+  return (
+    <Card>
+      <SectionTitle right={<ProvenanceBadge cls="LIVE" />}>Right now</SectionTitle>
+      <dl className="grid grid-cols-3 gap-2">
+        {cells.map(([label, value, tone]) => (
+          <div key={label} className="rounded-md bg-ink-800 px-2 py-1.5">
+            <dd className={`tabular text-base font-semibold ${tone ?? 'text-white'}`}>{value}</dd>
+            <dt className="text-[10.5px] leading-tight text-slate-400">{label}</dt>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-2 text-[11px] text-slate-500">
+        Real reports from the last 48 hours.
+        {data.operations.medianMinutesToReview !== null && ` Median time to review: ${data.operations.medianMinutesToReview} min.`}
+        {r.usableLocationPct !== null && ` ${r.usableLocationPct}% placed on a mapped road.`}
+        {r.demoReports > 0 && ` The ${r.demoReports} demo reports on the map are not counted here, though they do affect zone levels.`}
+        {app.isSim && ' The simulation is not included here.'}
+      </p>
+    </Card>
   )
 }
 

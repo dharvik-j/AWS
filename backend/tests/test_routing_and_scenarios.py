@@ -23,7 +23,7 @@ def test_route_snaps_and_returns_geometry(client):
     assert best["lengthM"] > 1000 and best["etaMin"] > 10
     assert len(best["geometry"]) > 5 and best["segmentIds"]
     assert body["snapped"]["origin"]["distanceM"] < 400
-    assert body["explanation"][-1].startswith("Lower known flood exposure is not a guarantee")
+    assert body["explanation"][-1].startswith("Lower reported disruption is not a guarantee")
 
 
 def test_closing_a_road_on_the_route_reroutes(client, responder):
@@ -66,7 +66,7 @@ def test_recommended_route_has_no_more_exposure_than_fastest(client):
     assert status == 200
     routes = body["route"]["routes"]
     best = recommended(body["route"])
-    fastest = next((r for r in routes if r["role"] == "FASTEST"), best)
+    fastest = next((r for r in routes if r["role"] == "SHORTEST"), best)
     assert best["exposure"] <= fastest["exposure"] + 1e-9
     assert best["floodBlockedSegments"] == 0
 

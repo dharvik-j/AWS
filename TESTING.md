@@ -75,6 +75,27 @@ Map with real OSM roads and zones → zone click shows index breakdown → repor
 | Layouts checked | Desktop, tablet (768 px), mobile (375 px) |
 | Browser console errors | None |
 
+## Evidence, routing and triage upgrade (30 Nov 2026)
+
+`backend/tests/test_intelligence.py` covers the twelve required scenarios; all pass.
+
+| # | Scenario | Test |
+|---|---|---|
+| 1 | Report freshness | `test_freshness_lowers_the_relevance_of_older_reports` |
+| 2 | Verification persists, confidence rises | `test_verification_persists_and_changes_evidence` |
+| 3 | Corroboration without double counting | `test_corroboration_counts_distinct_people_not_repeat_submissions`, `test_incompatible_depths_do_not_corroborate` |
+| 4 | Road association | `test_report_is_linked_to_its_road_and_not_to_distant_ones` |
+| 5 | Route comparison matches the graph | `test_route_figures_match_the_graph` |
+| 6 | Road closure on the recommended route | `test_closure_on_recommended_route_is_avoided_and_explained` |
+| 7 | Unverified evidence penalises, never closes | `test_unverified_report_penalises_without_blocking` |
+| 8 | Explainable prioritisation | `test_prioritisation_orders_and_explains`, `test_priority_parts_are_bounded` |
+| 9 | Shelter ranking reflects known information | `test_shelter_ranking_reflects_known_information` |
+| 10 | Scenario leaves live data intact | `test_scenario_leaves_live_state_intact` |
+| 11 | Rain source failure | `test_rain_outage_is_reported_and_everything_else_works`, `test_cached_rain_goes_stale_when_source_fails` |
+| 12 | Full citizen → responder → route workflow | `test_full_workflow` |
+
+Totals after this upgrade: **backend 60 passed, frontend 20 passed**, type-check and build pass, zero lint warnings, end-to-end journey 11/11, Lambda package check 5/5. Checked in the browser: situation summary, responder console (priority reasons, evidence, review history), route cards with evidence and the trade-off table, road detail.
+
 ## Known gaps
 
 - No automated browser (Playwright) suite; the UI journey was checked manually in a browser.

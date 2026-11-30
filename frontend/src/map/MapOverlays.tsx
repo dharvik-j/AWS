@@ -122,8 +122,10 @@ export function MapOverlays({ basemapDown }: { basemapDown: boolean }) {
             </div>
             <LegendRow swatch={<Line color="#ef4444" dash />} label="Closed road" />
             <LegendRow swatch={<Line color="#ef4444" />} label="Confirmed deep water" />
+            <LegendRow swatch={<Line color="#fb923c" />} label="Flooding reported, checked" />
+            <LegendRow swatch={<Line color="#fbbf24" dash />} label="Flooding reported, unchecked" />
             <LegendRow swatch={<Line color="#22d3ee" thick />} label="Recommended route" />
-            <LegendRow swatch={<Line color="#f59e0b" dash />} label="Fastest, ignores flooding" />
+            <LegendRow swatch={<Line color="#f59e0b" dash />} label="Shortest, ignores flooding" />
             <LegendRow swatch={<Dot color="#f59e0b" />} label="Community report" />
             <LegendRow swatch={<Dot color="#10b981" ring />} label="Verified report" />
             <LegendRow swatch={<Dot color="#a78bfa" />} label="Simulated or demo" />

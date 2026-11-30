@@ -19,23 +19,24 @@ def since_id(hours: float) -> str:
     return f"{ms:013d}"
 
 
-def live_inputs():
-    pack = get_pack()
+def live_inputs(region: str):
+    """Everything the engine needs for one region — that region's reports, closures and rain only."""
+    pack = get_pack(region)
     store = get_store()
     rain = current_rain(store, pack.config["center"]["lat"], pack.config["center"]["lon"])
-    incidents = store.list_incidents(since_id(LOOKBACK_H))
-    closures = {int(c["segmentId"]) for c in store.list_closures()}
+    incidents = store.list_incidents(region, since_id(LOOKBACK_H))
+    closures = {int(c["segmentId"]) for c in store.list_closures(region)}
     return pack, rain, incidents, closures
 
 
-def live_state() -> RiskState:
-    pack, rain, incidents, closures = live_inputs()
+def live_state(region: str) -> RiskState:
+    pack, rain, incidents, closures = live_inputs(region)
     return compute(pack, rain, incidents, closures, utcnow(), mode="LIVE")
 
 
-def scenario_state(scenario: dict) -> tuple[RiskState, list[dict], RiskState]:
+def scenario_state(region: str, scenario: dict) -> tuple[RiskState, list[dict], RiskState]:
     """Returns (simulated state, simulated incidents, live state for comparison)."""
-    pack, live_rain, live_incidents, live_closures = live_inputs()
+    pack, live_rain, live_incidents, live_closures = live_inputs(region)
     now = utcnow()
     live = compute(pack, live_rain, live_incidents, live_closures, now, mode="LIVE")
 

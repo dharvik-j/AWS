@@ -33,7 +33,7 @@ def test_incident_validation_errors(client):
     fields = {d["field"] for d in body["error"]["details"]}
     assert {"severity", "extra"} <= fields
     assert client.call("POST", "/api/v1/incidents", {"lat": 19.04})[0] == 400
-    assert client.call("POST", "/api/v1/incidents", {**REPORT, "lat": 28.61, "lon": 77.2})[0] == 422
+    assert client.call("POST", "/api/v1/incidents", {**REPORT, "lat": 40.0, "lon": 100.0})[0] == 422  # outside India
     assert client.call("POST", "/api/v1/incidents", {**REPORT, "website": "spam"})[0] == 400
     assert client.call("POST", "/api/v1/incidents", {**REPORT, "description": "x" * 400})[0] == 400
 

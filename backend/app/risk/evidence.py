@@ -138,9 +138,9 @@ def clusters(incidents: list[dict]) -> dict[str, list[dict]]:
     return groups
 
 
-def associate(pack: CityPack, lat: float, lon: float, zone_id: str | None) -> tuple[list[int], float | None]:
+def associate(pack: CityPack | None, lat: float, lon: float, zone_id: str | None) -> tuple[list[int], float | None]:
     """Road segments a report plausibly describes: the nearest road, and anything nearly as close."""
-    if zone_id not in pack.zones:
+    if pack is None or zone_id not in pack.zones:  # outside an operational region: no road network to link to
         return [], None
     candidates = set(pack.zone_segments.get(zone_id, []))
     for nb in pack.zones[zone_id]["neighbours"]:
@@ -158,7 +158,7 @@ def associate(pack: CityPack, lat: float, lon: float, zone_id: str | None) -> tu
     return sorted(sid for d, sid in dists if d <= limit), nearest
 
 
-def assess(pack: CityPack, incidents: list[dict], now: datetime) -> dict[str, Evidence]:
+def assess(pack: CityPack | None, incidents: list[dict], now: datetime) -> dict[str, Evidence]:
     """Assess every active report. Rejected and expired reports are left out."""
     active = [i for i in incidents if is_active(i, now)]
     result: dict[str, Evidence] = {}

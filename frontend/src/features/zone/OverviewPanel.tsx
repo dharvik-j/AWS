@@ -37,17 +37,19 @@ function SituationSummary() {
   const [data, setData] = useState<Insights | null>(null)
   const [failed, setFailed] = useState(false)
   const stamp = app.live?.generatedAt
+  const region = app.regionId
   useEffect(() => {
+    if (!region) return
     const ctrl = new AbortController()
     api
-      .insights(ctrl.signal)
+      .insights(region, ctrl.signal)
       .then((d) => {
         setData(d)
         setFailed(false)
       })
       .catch((e) => (e as Error).name !== 'AbortError' && setFailed(true))
     return () => ctrl.abort()
-  }, [stamp])
+  }, [stamp, region])
 
   if (failed) return null
   if (!data) return <Skeleton className="h-28" />
@@ -104,7 +106,7 @@ export function RainCard({ rain }: { rain?: Rain }) {
       <p className="mt-2 text-[11px] text-slate-500">
         {rain.state === 'SIMULATED'
           ? 'Set in the simulator — not observed rainfall.'
-          : `Open-Meteo forecast model, hour ending ${clockIST(rain.provenance.observedAt)}. One value covers the whole pilot area, so it can't show street-level differences.`}
+          : `Open-Meteo forecast model, hour ending ${clockIST(rain.provenance.observedAt)}. One value covers the whole area, so it can't show street-level differences.`}
       </p>
     </Card>
   )

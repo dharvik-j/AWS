@@ -1,0 +1,11 @@
+{
+  "id": "bengaluru-southeast",
+  "name": "Bengaluru — Koramangala · HSR Layout · Silk Board · Bellandur",
+  "city": "Bengaluru",
+  "district": "Bengaluru Urban",
+  "state": "IN-KA",
+  "bbox": [12.900, 77.610, 12.960, 77.690],
+  "hexRadiusM": 300,
+  "historyFile": null,
+  "why": "Outer Ring Road areas around Bellandur and Silk Board see repeated waterlogging in heavy rain."
+}

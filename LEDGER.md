@@ -34,6 +34,7 @@ Last updated: 29 Nov 2026.
 - Documentation set
 - Renamed the product to NIVARA ("Intelligence for safer cities"): new hexagon-contour mark, wordmark, favicon, web manifest, page metadata; `nivara` infrastructure names (nothing was deployed, so no resources needed migrating)
 - Copy and design pass: plain-language UI and error messages, consistent demo/simulated labels, IST timestamps, flatter tags and sentence-case headings, tablet/mobile fixes, API reference, rewritten README/demo script (regression: all suites green)
+- India-wide expansion: national registry of states/UTs, districts and cities (OSM); location search and state/district browser; India-first map; three operational regions (Mumbai Full, Chennai and Bengaluru Partial) built by one parameterised pipeline; per-region reports, closures, routing and shelters with isolated DynamoDB partitions; rainfall by coordinates; base-map-only places accept reports; coverage classes computed from data; cross-region and no-network routes refused with specific errors; region onboarding guide and coverage matrix
 
 ## Blocked
 

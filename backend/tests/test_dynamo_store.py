@@ -8,7 +8,7 @@ moto = pytest.importorskip("moto")
 from app.services.store import ConflictError, DynamoStore, set_store  # noqa: E402
 
 TABLE = "nivara-test"
-INCIDENT = {"id": "1795960000000abc123", "lat": 19.04352, "lon": 72.86185, "zoneId": "Z097", "severity": 2,
+INCIDENT = {"id": "mumbai-pilot~1795960000000abc123", "lat": 19.04352, "lon": 72.86185, "zoneId": "Z097", "severity": 2,
             "category": "WATERLOGGING", "description": "Knee deep", "status": "UNVERIFIED", "source": "COMMUNITY",
             "createdAt": "2026-11-29T10:41:07Z", "updatedAt": "2026-11-29T10:41:07Z", "reporterKey": "abc"}
 
@@ -38,11 +38,12 @@ def test_incident_round_trip_keeps_types(store):
 
 
 def test_list_incidents_since_is_time_ordered(store):
-    older = {**INCIDENT, "id": "1795900000000aaa111"}
-    newer = {**INCIDENT, "id": "1795990000000bbb222"}
-    for item in (newer, older, INCIDENT):
+    older = {**INCIDENT, "id": "mumbai-pilot~1795900000000aaa111"}
+    newer = {**INCIDENT, "id": "mumbai-pilot~1795990000000bbb222"}
+    elsewhere = {**INCIDENT, "id": "chennai-south~1795990000000ccc333"}
+    for item in (newer, older, INCIDENT, elsewhere):
         store.put_incident(item)
-    ids = [i["id"] for i in store.list_incidents("1795950000000")]
+    ids = [i["id"] for i in store.list_incidents("mumbai-pilot", "1795950000000")]
     assert ids == [INCIDENT["id"], newer["id"]]
 
 
@@ -66,17 +67,20 @@ def test_audit_and_delete(store):
 
 
 def test_closures(store):
-    store.put_closure({"segmentId": 4032, "roadName": "Eastern Express Highway", "reason": "Flooded"})
-    store.put_closure({"segmentId": 17, "roadName": "Sion Road", "reason": "Flooded"})
-    assert [c["segmentId"] for c in store.list_closures()] == [17, 4032]
-    assert store.delete_closure(17) is True
-    assert store.delete_closure(17) is False
+    store.put_closure("mumbai-pilot", {"segmentId": 4032, "roadName": "Eastern Express Highway", "reason": "Flooded"})
+    store.put_closure("mumbai-pilot", {"segmentId": 17, "roadName": "Sion Road", "reason": "Flooded"})
+    store.put_closure("chennai-south", {"segmentId": 17, "roadName": "Other road", "reason": "Flooded"})
+    assert [c["segmentId"] for c in store.list_closures("mumbai-pilot")] == [17, 4032]
+    assert [c["roadName"] for c in store.list_closures("chennai-south")] == ["Other road"]
+    assert store.delete_closure("mumbai-pilot", 17) is True
+    assert store.delete_closure("mumbai-pilot", 17) is False
+    assert len(store.list_closures("chennai-south")) == 1
 
 
 def test_weather_cache(store):
-    assert store.get_weather() is None
-    store.put_weather({"r1": 12.4, "r3": 30.0, "r24": 88.2, "fetchedAt": "2026-11-29T10:45:00Z", "observedAt": None})
-    assert store.get_weather()["r1"] == 12.4
+    assert store.get_weather("19.0,72.9") is None
+    store.put_weather("19.0,72.9", {"r1": 12.4, "r3": 30.0, "r24": 88.2, "fetchedAt": "2026-11-29T10:45:00Z", "observedAt": None})
+    assert store.get_weather("19.0,72.9")["r1"] == 12.4 and store.get_weather("13.0,80.2") is None
 
 
 def test_rate_limit_counts_per_window(store):

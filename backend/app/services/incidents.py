@@ -6,7 +6,7 @@ import secrets
 import time
 from datetime import timedelta
 
-from app.services.store import get_store
+from app.services.store import get_store, region_of
 from app.utils.timeutil import iso, utcnow
 
 CATEGORIES = ("WATERLOGGING", "DRAIN_OVERFLOW", "ROAD_IMPASSABLE", "PEOPLE_STRANDED", "OTHER")
@@ -14,9 +14,10 @@ SEVERITY_LABELS = {1: "Ankle-deep", 2: "Knee-deep", 3: "Waist-deep", 4: "Above w
 DECISIONS = ("VERIFIED", "REJECTED")
 
 
-def new_id(at_ms: int | None = None) -> str:
+def new_id(region: str, at_ms: int | None = None) -> str:
+    """'<region>~<epoch ms><hex>': the region decides the storage partition, the rest sorts by time."""
     ms = at_ms if at_ms is not None else int(time.time() * 1000)
-    return f"{ms:013d}{secrets.token_hex(3)}"
+    return f"{region}~{ms:013d}{secrets.token_hex(3)}"
 
 
 def provenance(item: dict) -> dict:
@@ -31,15 +32,19 @@ def provenance(item: dict) -> dict:
 
 def public_view(item: dict) -> dict:
     out = {k: v for k, v in item.items() if k not in ("reporterKey",)}
+    out.setdefault("regionId", region_of(item["id"]))
     out["severityLabel"] = SEVERITY_LABELS.get(item["severity"], "")
     out["provenance"] = provenance(item)
     return out
 
 
-def create(data: dict, zone_id: str, reporter_key: str, source: str = "COMMUNITY", created=None) -> dict:
+def create(data: dict, region: str, zone_id: str | None, reporter_key: str, source: str = "COMMUNITY", created=None,
+           place: str | None = None) -> dict:
     now = created or utcnow()
     item = {
-        "id": new_id(int(now.timestamp() * 1000)),
+        "id": new_id(region, int(now.timestamp() * 1000)),
+        "regionId": region,
+        "place": place,
         "lat": data["lat"], "lon": data["lon"], "zoneId": zone_id,
         "severity": data["severity"], "category": data["category"],
         "description": data.get("description") or "",
@@ -72,10 +77,10 @@ DEMO_SEED = [
 ]
 
 
-def reset_demo(zone_of, nearest_node) -> list[dict]:
+def reset_demo(region: str, zone_of, nearest_node) -> list[dict]:
     """Removes previous demo-seed incidents and inserts fresh ones. Real reports are untouched."""
     store = get_store()
-    old = [i["id"] for i in store.list_incidents("0") if i.get("source") == "DEMO_SEED"]
+    old = [i["id"] for i in store.list_incidents(region, "0") if i.get("source") == "DEMO_SEED"]
     store.delete_incidents(old)
     created = []
     now = utcnow()
@@ -87,7 +92,7 @@ def reset_demo(zone_of, nearest_node) -> list[dict]:
         if not zid:
             continue
         item = create({"lat": lat, "lon": lon, "severity": sev, "category": cat, "description": desc},
-                      zid, "demo", source="DEMO_SEED", created=now - timedelta(minutes=mins_ago))
+                      region, zid, "demo", source="DEMO_SEED", created=now - timedelta(minutes=mins_ago))
         if status != "UNVERIFIED":
             item = review(item["id"], status, "Demo seed", "demo-seed")
         created.append(item)

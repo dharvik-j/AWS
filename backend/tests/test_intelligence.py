@@ -193,8 +193,8 @@ def test_scenario_leaves_live_state_intact(client, fresh_env):
         "rainfall": {"intensityMmHr": 120, "accumulated24hMm": 400}, "incidents": {"count": 10, "severity": 4}, "closures": [1, 2, 3]}})
     _, live_after, _ = client.call("GET", "/api/v1/zones")
     assert [z["score"] for z in live_after["zones"]] == [z["score"] for z in live_before["zones"]]
-    assert [i["id"] for i in fresh_env.list_incidents("0")] == [real["id"]]
-    assert fresh_env.list_closures() == []
+    assert [i["id"] for i in fresh_env.list_incidents("mumbai-pilot", "0")] == [real["id"]]
+    assert fresh_env.list_closures("mumbai-pilot") == []
 
 
 # 11 ─ optional data source failing
@@ -215,7 +215,7 @@ def test_rain_outage_is_reported_and_everything_else_works(client, monkeypatch):
 
 def test_cached_rain_goes_stale_when_source_fails(client, monkeypatch):
     get_settings().weather_enabled = True
-    get_store().put_weather({"r1": 5.0, "r3": 5.0, "r24": 20.0, "fetchedAt": iso(utcnow() - timedelta(minutes=90)),
+    get_store().put_weather(weather.weather_cell(19.04, 72.865), {"r1": 5.0, "r3": 5.0, "r24": 20.0, "fetchedAt": iso(utcnow() - timedelta(minutes=90)),
                              "observedAt": iso(utcnow() - timedelta(minutes=120)), "source": weather.SOURCE})
     monkeypatch.setattr(weather, "_fetch", lambda *_: (_ for _ in ()).throw(OSError("down")))
     _, zones, _ = client.call("GET", "/api/v1/zones")

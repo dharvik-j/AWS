@@ -38,7 +38,11 @@ checks = [
     ('report', call('POST', '/api/v1/incidents', {'lat': 19.04352, 'lon': 72.86185, 'severity': 2})[0] == 201),
     ('route', call('POST', '/api/v1/routes', {'origin': {'lat': 19.01625, 'lon': 72.85223},
                                               'destination': {'lat': 19.06528, 'lon': 72.87938}, 'mode': 'drive'})[0] == 200),
-    ('outside area', call('POST', '/api/v1/incidents', {'lat': 28.6, 'lon': 77.2, 'severity': 2})[0] == 422),
+    ('outside India refused', call('POST', '/api/v1/incidents', {'lat': 40.0, 'lon': 100.0, 'severity': 2})[0] == 422),
+    ('Delhi report stored as base place', call('POST', '/api/v1/incidents', {'lat': 28.6, 'lon': 77.2, 'severity': 2})[0] == 201),
+    ('registry bundled', len(call('GET', '/api/v1/states')[1]['states']) == 36),
+    ('Chennai routes', call('POST', '/api/v1/routes', {'region': 'chennai-south', 'origin': {'lat': 13.04, 'lon': 80.234},
+                                                      'destination': {'lat': 12.98, 'lon': 80.22}, 'mode': 'drive'})[0] == 200),
 ]
 print(json.dumps(checks))
 """

@@ -4,8 +4,14 @@ import type {
   Incident,
   Insights,
   LatLon,
+  LocationResult,
   Meta,
+  NationalCoverage,
+  PointCoverage,
+  PointWeather,
   ResponderQueue,
+  DistrictInfo,
+  StateInfo,
   RoadDetail,
   RouteResult,
   Scenario,
@@ -67,39 +73,51 @@ export async function request<T>(method: string, path: string, body?: unknown, s
 export const api = {
   baseUrl: BASE,
   health: () => request<{ status: string; version: string; store: string }>('GET', '/health'),
-  meta: () => request<Meta>('GET', '/api/v1/meta'),
-  zones: (signal?: AbortSignal) => request<ZonesPayload>('GET', '/api/v1/zones', undefined, signal),
-  incidents: (signal?: AbortSignal) =>
-    request<{ incidents: Incident[]; count: number }>('GET', '/api/v1/incidents?sinceHours=48', undefined, signal),
+  // national
+  coverage: () => request<NationalCoverage>('GET', '/api/v1/coverage'),
+  states: () => request<{ states: StateInfo[] }>('GET', '/api/v1/states'),
+  districts: (state: string) => request<{ districts: DistrictInfo[] }>('GET', `/api/v1/districts?state=${encodeURIComponent(state)}`),
+  searchLocations: (q: string, signal?: AbortSignal) =>
+    request<{ results: LocationResult[] }>('GET', `/api/v1/locations/search?q=${encodeURIComponent(q)}`, undefined, signal),
+  resolve: (p: LatLon) => request<PointCoverage>('GET', `/api/v1/locations/resolve?lat=${p.lat}&lon=${p.lon}`),
+  weather: (p: LatLon, signal?: AbortSignal) => request<PointWeather>('GET', `/api/v1/weather?lat=${p.lat}&lon=${p.lon}`, undefined, signal),
+  regionIncidents: (regionId: string, signal?: AbortSignal) =>
+    request<{ incidents: Incident[]; count: number }>('GET', `/api/v1/regions/${encodeURIComponent(regionId)}/incidents`, undefined, signal),
+  // regional — every call names its region
+  meta: (region: string) => request<Meta>('GET', `/api/v1/meta?region=${region}`),
+  zones: (region: string, signal?: AbortSignal) => request<ZonesPayload>('GET', `/api/v1/zones?region=${region}`, undefined, signal),
+  incidents: (region: string, signal?: AbortSignal) =>
+    request<{ incidents: Incident[]; count: number }>('GET', `/api/v1/incidents?region=${region}&sinceHours=48`, undefined, signal),
   createIncident: (body: { lat: number; lon: number; severity: number; category: string; description: string }) =>
     request<Incident>('POST', '/api/v1/incidents', body),
   verifyIncident: (id: string, decision: 'VERIFIED' | 'REJECTED', note: string) =>
     request<Incident>('PATCH', `/api/v1/incidents/${encodeURIComponent(id)}/verify`, { decision, note }),
-  route: (origin: LatLon, destination: LatLon, mode: TravelMode, signal?: AbortSignal) =>
-    request<RouteResult>('POST', '/api/v1/routes', { origin, destination, mode }, signal),
-  shelters: (from: LatLon, mode: TravelMode, stepFree: boolean, signal?: AbortSignal) =>
+  route: (region: string, origin: LatLon, destination: LatLon, mode: TravelMode, signal?: AbortSignal) =>
+    request<RouteResult>('POST', '/api/v1/routes', { region, origin, destination, mode }, signal),
+  shelters: (region: string, from: LatLon, mode: TravelMode, stepFree: boolean, signal?: AbortSignal) =>
     request<ShelterResult>(
       'GET',
-      `/api/v1/shelters?lat=${from.lat}&lon=${from.lon}&mode=${mode}&stepFree=${stepFree}`,
+      `/api/v1/shelters?region=${region}&lat=${from.lat}&lon=${from.lon}&mode=${mode}&stepFree=${stepFree}`,
       undefined,
       signal,
     ),
   simulate: (
+    region: string,
     scenario: Scenario,
     opts: { route?: { origin: LatLon; destination: LatLon; mode: TravelMode }; sheltersFrom?: LatLon },
     signal?: AbortSignal,
-  ) => request<SimulateResponse>('POST', '/api/v1/scenarios/simulate', { scenario, ...opts }, signal),
-  closures: () => request<{ closures: Closure[] }>('GET', '/api/v1/closures'),
-  addClosure: (segmentId: number, reason: string) => request<Closure>('POST', '/api/v1/closures', { segmentId, reason }),
-  removeClosure: (segmentId: number) => request<{ removed: boolean }>('DELETE', `/api/v1/closures/${segmentId}`),
+  ) => request<SimulateResponse>('POST', '/api/v1/scenarios/simulate', { region, scenario, ...opts }, signal),
+  closures: (region: string) => request<{ closures: Closure[] }>('GET', `/api/v1/closures?region=${region}`),
+  addClosure: (region: string, segmentId: number, reason: string) => request<Closure>('POST', '/api/v1/closures', { region, segmentId, reason }),
+  removeClosure: (region: string, segmentId: number) => request<{ removed: boolean }>('DELETE', `/api/v1/closures/${segmentId}?region=${region}`),
   login: (username: string, password: string) =>
     request<{ token: string; expiresAt: number; username: string }>('POST', '/api/v1/auth/login', { username, password }),
   me: () => request<{ username: string; expiresAt: number }>('GET', '/api/v1/auth/me'),
-  resetDemo: () => request<{ seeded: number }>('POST', '/api/v1/demo/reset'),
+  resetDemo: (region: string) => request<{ seeded: number }>('POST', `/api/v1/demo/reset?region=${region}`),
   incident: (id: string) => request<Incident & { audit: { at: string; action: string; by: string; note: string }[] }>('GET', `/api/v1/incidents/${encodeURIComponent(id)}`),
-  road: (segmentId: number) => request<RoadDetail>('GET', `/api/v1/roads/${segmentId}`),
-  responderQueue: () => request<ResponderQueue>('GET', '/api/v1/responder/queue'),
-  insights: (signal?: AbortSignal) => request<Insights>('GET', '/api/v1/insights', undefined, signal),
+  road: (region: string, segmentId: number) => request<RoadDetail>('GET', `/api/v1/roads/${segmentId}?region=${region}`),
+  responderQueue: (region: string) => request<ResponderQueue>('GET', `/api/v1/responder/queue?region=${region}`),
+  insights: (region: string, signal?: AbortSignal) => request<Insights>('GET', `/api/v1/insights?region=${region}`, undefined, signal),
 }
 
 export interface RoadFeature {
@@ -126,9 +144,9 @@ export interface StaticShelter {
   source: string
 }
 
-export async function loadStaticGeo(): Promise<StaticGeo> {
+export async function loadStaticGeo(region: string): Promise<StaticGeo> {
   const get = async (name: string) => {
-    const res = await fetch(`${import.meta.env.BASE_URL}data/${name}`)
+    const res = await fetch(`${import.meta.env.BASE_URL}data/${region}/${name}`)
     if (!res.ok) throw new Error(`Failed to load ${name}`)
     return res.json()
   }

@@ -58,7 +58,7 @@ sequenceDiagram
 
 | Layer | Implementation | Notes |
 |---|---|---|
-| City pack | `pipeline/build_citypack.py` → `data/citypack/mumbai-pilot/` | OSM roads split at intersections, largest connected component, drive-connectivity via Kosaraju SCC; 300 m hexagon zones (pointy-top axial grid); 7 elevation samples per zone; cited history spots |
+| Region packs | `pipeline/build_citypack.py --region <id>` → `data/citypack/<id>/` (configs in `pipeline/regions/`) | OSM roads split at intersections, largest connected component, drive-connectivity via Kosaraju SCC; 300 m hexagon zones (pointy-top axial grid); 7 elevation samples per zone; cited history spots |
 | Risk engine | `backend/app/risk/engine.py` | Pure function of (pack, rain, incidents, closures, now) |
 | Router | `backend/app/routing/router.py` | A* with admissible haversine/v_max heuristic; penalty-method alternative; templated explanations |
 | Shelters | `backend/app/shelters/ranking.py` | One Dijkstra from the user to all shelters |
@@ -98,13 +98,23 @@ cost(edge) = (length / speed) · (1 + 4·ρ²) + 60 s if underpass and R > 0.3
 
 | Item | PK | SK | TTL |
 |---|---|---|---|
-| Incident | `INC` | time-sortable id (`<epoch ms><hex>`) | 30 days |
+| Incident | `INC#<region>` | `<region>~<epoch ms><hex>` (time-sortable) | 30 days |
 | Audit entry | `AUDIT#<id>` | ISO time | 30 days |
-| Closure | `CLOSURE` | zero-padded segment id | — |
-| Rain cache | `WEATHER` | `LATEST` | — |
+| Closure | `CLOSURE#<region>` | zero-padded segment id | — |
+| Rain cache | `WEATHER` | 0.1° cell key (`19.0,72.9`) | — |
 | Rate-limit counter | `RL#<bucket>#<hashed client>` | window | 1 h |
 
-Access patterns are key-only (no scans, no indexes): incidents since time *t* = `Query PK=INC AND SK >= t`.
+Access patterns are key-only (no scans, no indexes): incidents in a region since time *t* = `Query PK=INC#<region> AND SK >= <region>~t`. `<region>` is an operational region id (`chennai-south`) or a base place (`city:osm-n123`, `state:IN-TS`), so each city's reports live in their own partition and one city's data can never appear in another's.
+
+## Multi-region design
+
+NIVARA has three levels of geography:
+
+1. **India registry** (`data/india/registry.json`, from OpenStreetMap): every state/UT, district and city with an ISO or OSM id, centre and approximate box. Powers search, the state/district browser and "which state is this point in". Boxes are for navigation only — no boundary is drawn.
+2. **Base places** — any registered city or state. Live rainfall comes from Open-Meteo at the exact coordinates; reports are accepted and stored under the place. No road network, so no zones, routing or shelters, and the UI says so.
+3. **Operational regions** (`data/citypack/<id>/`) — one pack per region: road graph, zones, waterways, places, candidate shelters, optional cited history. Packs are loaded lazily and cached per Lambda container (`get_pack(region)`, LRU of 8). Graphs are never merged.
+
+Every regional endpoint takes a region id; routes check that both ends are inside that region's network and refuse intercity routes with a specific error instead of inventing a path. Coverage classes (Full / Partial / Base map only / Demonstration / Unavailable) are computed from which layers a pack actually has (`app/services/coverage.py`), not set by hand. Adding a city is a pipeline run: [region-onboarding.md](region-onboarding.md).
 
 ## Key decisions and deviations from the blueprint
 

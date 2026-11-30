@@ -48,9 +48,16 @@ def _fetch(lat: float, lon: float) -> dict:
     }
 
 
+def weather_cell(lat: float, lon: float) -> str:
+    """Cache key: 0.1-degree cell (~11 km). Coarser than that and the forecast model can't tell points apart."""
+    return f"{round(lat, 1):.1f},{round(lon, 1):.1f}"
+
+
 def current_rain(store, lat: float, lon: float) -> dict:
+    """Rainfall for any coordinate in India, cached per 0.1-degree cell."""
     now = utcnow()
-    cached = store.get_weather()
+    cell = weather_cell(lat, lon)
+    cached = store.get_weather(cell)
     if cached:
         age = (now - parse_iso(cached["fetchedAt"])).total_seconds() / 60.0
         if age < REFRESH_MIN:
@@ -58,7 +65,7 @@ def current_rain(store, lat: float, lon: float) -> dict:
     if get_settings().weather_enabled:
         try:
             fresh = _fetch(lat, lon)
-            store.put_weather(fresh)
+            store.put_weather(cell, fresh)
             return {**fresh, "state": "LIVE", "ageMin": 0}
         except Exception as err:  # noqa: BLE001 - any network/parse failure degrades to stale
             log.warning("rainfall fetch failed: %s", err)

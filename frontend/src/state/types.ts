@@ -20,6 +20,7 @@ export interface MapFocus {
   lat: number
   lon: number
   zoom?: number
+  bbox?: [number, number, number, number]
   key: number
 }
 

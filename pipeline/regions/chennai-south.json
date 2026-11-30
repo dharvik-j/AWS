@@ -1,0 +1,11 @@
+{
+  "id": "chennai-south",
+  "name": "Chennai — T. Nagar · Guindy · Velachery · Adyar",
+  "city": "Chennai",
+  "district": "Chennai",
+  "state": "IN-TN",
+  "bbox": [12.975, 80.200, 13.055, 80.265],
+  "hexRadiusM": 300,
+  "historyFile": null,
+  "why": "Low-lying southern Chennai neighbourhoods such as Velachery flood during the north-east monsoon."
+}

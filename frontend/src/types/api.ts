@@ -88,6 +88,8 @@ export interface Incident {
   reviewedBy?: string
   reviewNote?: string
   provenance: Provenance
+  regionId?: string
+  place?: string | null
   evidence?: Evidence | null
   message?: string
 }
@@ -288,4 +290,78 @@ export interface Insights {
   zones: Summary
   shelters: { candidates: number; verified: number; knownCapacity: number }
   rain: { state: string; ageMin: number | null }
+}
+
+// ------------------------------------------------------------------ national geography
+
+export type CoverageClass = 'FULL' | 'PARTIAL' | 'BASE_MAP_ONLY' | 'DEMONSTRATION' | 'UNAVAILABLE'
+
+export interface RegionSummary {
+  id: string
+  name: string
+  city: string
+  district: string
+  state: string
+  stateName: string
+  centre: [number, number]
+  bbox: [number, number, number, number]
+  coverage: CoverageClass
+  missing: string[]
+  layers: Record<string, { available: boolean; [k: string]: unknown }>
+  lastUpdated: string | null
+}
+
+export interface NationalCoverage {
+  geographic: { statesAndUTs: number; districts: number; cities: number; source: string | null; builtAt: string | null; capabilities: string[]; boundaries: string }
+  operational: { regions: RegionSummary[]; byClass: Record<string, number> }
+  note: string
+}
+
+export interface StateInfo {
+  id: string
+  name: string
+  type: 'STATE' | 'UT'
+  bbox: [number, number, number, number] | null
+  centre: [number, number] | null
+  operationalRegions: number
+}
+
+export interface DistrictInfo {
+  id: string
+  name: string
+  state: string
+  bbox: [number, number, number, number]
+  centre: [number, number]
+}
+
+export interface LocationResult {
+  kind: 'region' | 'city' | 'district' | 'state' | 'UT'
+  id: string
+  name: string
+  state: string | null
+  centre: [number, number]
+  bbox: [number, number, number, number] | null
+  coverage?: string
+}
+
+export interface PointCoverage {
+  kind: 'region' | 'base'
+  regionId: string | null
+  name: string
+  coverage: CoverageClass
+  city?: string | null
+  stateName?: string | null
+  missing: string[]
+  layers: Record<string, { available: boolean; [k: string]: unknown }>
+}
+
+export interface PointWeather {
+  lat: number
+  lon: number
+  intensityMmHr: number | null
+  last3hMm: number | null
+  last24hMm: number | null
+  state: string
+  ageMin: number | null
+  provenance: Provenance
 }

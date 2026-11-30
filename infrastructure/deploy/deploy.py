@@ -148,15 +148,20 @@ def deploy_frontend(s, app_id: str, api_url: str) -> None:
 def build_lambda_zip() -> tuple[bytes, str]:
     buf = io.BytesIO()
     app_dir = ROOT / "backend" / "app"
-    pack_dir = ROOT / "data" / "citypack" / "mumbai-pilot"
+    packs = ROOT / "data" / "citypack"
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(app_dir.rglob("*.py")):
             rel = f.relative_to(app_dir.parent).as_posix()
             if "__pycache__" in rel or rel.endswith("local_server.py"):
                 continue
             z.write(f, rel)
-        for name in ("config.json", "zones.json", "graph.json", "shelters.json", "history.json", "places.json"):
-            z.write(pack_dir / name, f"app/data/citypack/{name}")
+        # every operational region's pack (loaded lazily, one region at a time) and the national registry
+        for region in sorted(p.parent.name for p in packs.glob("*/config.json")):
+            for name in ("config.json", "zones.json", "graph.json", "shelters.json", "history.json", "places.json"):
+                z.write(packs / region / name, f"app/data/citypack/{region}/{name}")
+        registry = ROOT / "data" / "india" / "registry.json"
+        if registry.exists():
+            z.write(registry, "app/data/india/registry.json")
     data = buf.getvalue()
     return data, hashlib.sha256(data).hexdigest()[:12]
 

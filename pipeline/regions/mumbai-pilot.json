@@ -1,0 +1,11 @@
+{
+  "id": "mumbai-pilot",
+  "name": "Mumbai — Dadar · Sion · Kurla · BKC",
+  "city": "Mumbai",
+  "district": "Mumbai Suburban / Mumbai City",
+  "state": "IN-MH",
+  "bbox": [19.005, 72.835, 19.075, 72.895],
+  "hexRadiusM": 300,
+  "historyFile": "history_sources.json",
+  "why": "Chronic waterlogging at Hindmata, King's Circle and Sion, documented in press reports 2022-2025."
+}

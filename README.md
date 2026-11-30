@@ -4,7 +4,18 @@
 
 **Intelligence for safer cities.**
 
-NIVARA helps people make better decisions when flooding disrupts everyday life in a city. It shows which streets are flooding or likely to flood, finds routes around them, and points to nearby places to shelter. The pilot covers Dadar, Sion, Kurla and BKC in Mumbai, and the whole system runs on AWS.
+NIVARA helps people make better decisions when flooding disrupts everyday life in a city. It shows which streets are flooding or likely to flood, finds routes around them, and points to nearby places to shelter. The whole system runs on AWS.
+
+**Built for India, piloted in three cities.** You can search any state, district or city in India, see live rainfall there and report flooding. Full flood intelligence — risk zones, road conditions, routes and shelters — runs where NIVARA has built a road network:
+
+| Region | Coverage | What's missing |
+|---|---|---|
+| Mumbai — Dadar · Sion · Kurla · BKC | Full | Shelters are candidate sites, capacity unknown |
+| Chennai — T. Nagar · Guindy · Velachery · Adyar | Partial | No cited flood history yet |
+| Bengaluru — Koramangala · HSR Layout · Silk Board · Bellandur | Partial | No cited flood history yet |
+| Every other registered place in India | Base map only | No road network: search, rainfall and reports only |
+
+Adding a city is a data job, not a code change: [docs/region-onboarding.md](docs/region-onboarding.md). Full matrix: [docs/coverage-matrix.md](docs/coverage-matrix.md).
 
 Anyone can report waterlogging without an account. Responders check those reports and close roads. A simulator lets you try heavier rain or more closures and see how the scores, routes and shelter list change.
 
@@ -16,7 +27,7 @@ Anyone can report waterlogging without an account. Responders check those report
 
 ## Why we built it
 
-The same Mumbai streets flood every monsoon; news reports from 2022 to 2025 name Hindmata, Gandhi Market and Sion again and again. A city-wide rain alert doesn't tell you which of those roads to avoid tonight. Reports of flooding are spread across WhatsApp groups, and navigation apps route for speed, not water. We wanted one map that answers three questions: where is it flooding, how do I get around it, and where can I go.
+Urban flooding is a national problem — Mumbai in 2005, Chennai in 2015, Bengaluru in 2022. The same Mumbai streets flood every monsoon; news reports from 2022 to 2025 name Hindmata, Gandhi Market and Sion again and again. A city-wide rain alert doesn't tell you which of those roads to avoid tonight. Reports of flooding are spread across WhatsApp groups, and navigation apps route for speed, not water. We wanted one map that answers three questions: where is it flooding, how do I get around it, and where can I go.
 
 ## Features
 
@@ -31,6 +42,7 @@ NIVARA's core idea: it doesn't just show where people reported flooding — it w
 | Flood score | A 0–100 score per zone from rainfall (environmental), low-lying ground and past flooding (susceptibility) and reports (weighted by their evidence). Low / Moderate / High / Critical, with the breakdown, a confidence level and sources. |
 | Shelters | Sites ranked by travel time avoiding flooded roads, the site's own flood score and what is known about it. Unknown capacity stays unknown; no site is ever shown as open unless that is confirmed. |
 | Situation summary | Reports awaiting a check, verified, stale, closed roads, roads with reports, critical zones and median review time — all computed from stored records, with demo data excluded. |
+| India-wide navigation | Search any state, district or city; browse by state and district; use your location. Every place says what NIVARA has for it. Reports, closures and routes stay inside their own region, and routes that would cross regions or leave a road network are refused with a reason. |
 | Simulator | Set rainfall, add simulated reports, close roads. Zones, roads, routes and shelters update together, and everything is marked **Simulation**. Nothing is saved. |
 
 How it all works, with every formula: [docs/evidence-and-routing.md](docs/evidence-and-routing.md). What the prototype measures and how a pilot should be evaluated: [docs/impact-measurement.md](docs/impact-measurement.md).
@@ -50,9 +62,10 @@ AWS Amplify Hosting           AWS Lambda Function URL (CORS)
                                       │
                     ┌─────────────────┼─────────────────┐
                     ▼                 ▼                 ▼
-              Amazon DynamoDB   City pack bundled   Open-Meteo API
-              (reports, audit,  in the package      (live rainfall,
-               closures, cache) (OSM graph, zones)   cached 15 min)
+              Amazon DynamoDB   Region packs +      Open-Meteo API
+              (reports, audit,  India registry      (live rainfall per
+               closures, cache  bundled in the      0.1° cell, cached
+               — per region)    package             15 min)
 ```
 
 Details: [docs/architecture.md](docs/architecture.md) · AWS services: [docs/aws-build-summary.md](docs/aws-build-summary.md)
@@ -97,13 +110,14 @@ The generated responder password is written to `backend/.localdata/responder-cre
 
 See [.env.example](.env.example). Backend: `STORE` (`memory` | `file` | `dynamodb`), `TABLE_NAME`, `TOKEN_SECRET`, `RESPONDERS_JSON` (username → PBKDF2 hash), `ALLOWED_ORIGINS`, `WEATHER_ENABLED`, `ADD_CORS_HEADERS`. Frontend: `VITE_API_URL`.
 
-### Rebuilding the city pack (optional)
+### Rebuilding region data (optional)
 
 ```powershell
-py pipeline/build_citypack.py
+py pipeline/build_citypack.py --region chennai-south     # one region (configs in pipeline/regions/)
+py pipeline/build_india_registry.py                      # states, districts and cities of India
 ```
 
-Fetches OpenStreetMap data via Overpass and elevation via Open-Meteo (cached in `pipeline/.cache/`), writes `data/citypack/mumbai-pilot/`.
+Fetches OpenStreetMap data via Overpass and elevation via Open-Meteo (cached in `pipeline/.cache/`), writes `data/citypack/<region>/` and `data/india/registry.json`. All of it is already in the repository.
 
 ## Testing
 
@@ -142,8 +156,11 @@ It needs AWS credentials in your terminal (`aws login` or `aws configure sso` wi
 
 ## Known limitations
 
+- Only three areas have flood intelligence. Everywhere else in India is search, rainfall and reports.
+- Chennai and Bengaluru have no cited flood history yet, so their scores rest on rainfall, terrain and reports only.
+- The India registry is built from OpenStreetMap and its state and district boxes are approximate; boundaries are not drawn (official boundaries come from the Survey of India).
 - The disruption index uses uncalibrated expert weights; it is not a validated flood probability.
-- Rainfall comes from a global weather model and is effectively uniform across the pilot area; zones differ through terrain, history and reports.
+- Rainfall comes from a global weather model and is effectively uniform across each pilot area; zones differ through terrain, history and reports.
 - Elevation is Copernicus DEM GLO-90 (90 m) — coarse for street-level drainage.
 - Shelters are candidate sites from OpenStreetMap with unknown capacity, not officially designated shelters.
 - Travel times use road-class speed assumptions; there is no live traffic. Walking uses the drive network (footpaths are not modelled).

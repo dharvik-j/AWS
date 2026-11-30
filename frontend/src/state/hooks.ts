@@ -14,41 +14,36 @@ export function errorMessage(err: unknown): string {
 
 const isAbort = (e: unknown) => (e as Error)?.name === 'AbortError'
 
-/** Pilot-area metadata and static geometry, loaded once. */
-export function useBootData() {
-  const [meta, setMeta] = useState<Meta | null>(null)
-  const [geo, setGeo] = useState<StaticGeo | null>(null)
-  const [bootError, setBootError] = useState<string | null>(null)
-  useEffect(() => {
-    Promise.all([api.meta(), loadStaticGeo()])
-      .then(([m, g]) => {
-        setMeta(m)
-        setGeo(g)
-      })
-      .catch((e) => setBootError(errorMessage(e)))
-  }, [])
-  return { meta, geo, bootError }
+/** A region's metadata and static geometry, loaded when the region is selected. */
+export function useRegionData(region: string | null) {
+  const req = useRequest<{ region: string; meta: Meta; geo: StaticGeo }>(
+    region,
+    async () => {
+      const [meta, geo] = await Promise.all([api.meta(region!), loadStaticGeo(region!)])
+      return { region: region!, meta, geo }
+    },
+  )
+  // never show one region's data while another is selected
+  const current = req.data && req.data.region === region ? req.data : null
+  return { meta: current?.meta ?? null, geo: current?.geo ?? null, regionError: req.error, regionLoading: req.loading }
 }
 
-/** Live zones and reports, polled every 30 s while the tab is visible; `version` forces an immediate refresh. */
-export function useLiveFeed(version: number) {
-  const [live, setLive] = useState<ZonesPayload | null>(null)
+/** Live zones and reports for one region, polled every 30 s while the tab is visible. */
+export function useLiveFeed(region: string | null, version: number) {
+  const [feed, setFeed] = useState<{ region: string; live: ZonesPayload; incidents: Incident[]; at: Date } | null>(null)
   const [liveError, setLiveError] = useState<string | null>(null)
-  const [incidents, setIncidents] = useState<Incident[]>([])
-  const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
 
   useEffect(() => {
+    if (!region) return
     let cancelled = false
     const ctrl = new AbortController()
     const tick = async () => {
       if (document.hidden) return
       try {
-        const [z, inc] = await Promise.all([api.zones(ctrl.signal), api.incidents(ctrl.signal)])
+        const [z, inc] = await Promise.all([api.zones(region, ctrl.signal), api.incidents(region, ctrl.signal)])
         if (cancelled) return
-        setLive(z)
-        setIncidents(inc.incidents)
+        setFeed({ region, live: z, incidents: inc.incidents, at: new Date() })
         setLiveError(null)
-        setLastUpdated(new Date())
       } catch (e) {
         if (!cancelled && !isAbort(e)) setLiveError(errorMessage(e))
       }
@@ -60,9 +55,10 @@ export function useLiveFeed(version: number) {
       ctrl.abort()
       window.clearInterval(id)
     }
-  }, [version])
+  }, [region, version])
 
-  return { live, liveError, incidents, lastUpdated }
+  const current = feed && feed.region === region ? feed : null
+  return { live: current?.live ?? null, liveError, incidents: current?.incidents ?? [], lastUpdated: current?.at ?? null }
 }
 
 interface Settled<T> {

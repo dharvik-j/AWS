@@ -8,17 +8,18 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
-_REPO_PACK = _HERE.parent.parent / "data" / "citypack" / "mumbai-pilot"
-_BUNDLED_PACK = _HERE / "data" / "citypack"
+_REPO_DATA = _HERE.parent.parent / "data"
+_BUNDLED_DATA = _HERE / "data"  # the Lambda package copies data/ here
 
 
-def _default_pack_dir() -> Path:
-    return _BUNDLED_PACK if (_BUNDLED_PACK / "config.json").exists() else _REPO_PACK
+def _data_root() -> Path:
+    return _BUNDLED_DATA if (_BUNDLED_DATA / "citypack").is_dir() else _REPO_DATA
 
 
 @dataclass
 class Settings:
-    pack_dir: Path = field(default_factory=lambda: Path(os.environ.get("CITYPACK_DIR") or _default_pack_dir()))
+    data_root: Path = field(default_factory=lambda: Path(os.environ.get("NIVARA_DATA_DIR") or _data_root()))
+    default_region: str = field(default_factory=lambda: os.environ.get("DEFAULT_REGION", "mumbai-pilot"))
     store: str = field(default_factory=lambda: os.environ.get("STORE", "memory"))  # memory | file | dynamodb
     table_name: str = field(default_factory=lambda: os.environ.get("TABLE_NAME", "nivara"))
     file_store_path: Path = field(default_factory=lambda: Path(os.environ.get("FILE_STORE_PATH", ".localdata/store.json")))

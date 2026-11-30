@@ -82,7 +82,9 @@ function Console() {
   const liveStamp = app.live?.generatedAt
   useEffect(() => {
     let cancelled = false
-    Promise.all([api.responderQueue(), api.closures()])
+    if (!app.regionId) return
+    const region = app.regionId
+    Promise.all([api.responderQueue(region), api.closures(region)])
       .then(([q, c]) => {
         if (cancelled) return
         setQueue(q)
@@ -92,7 +94,7 @@ function Console() {
     return () => {
       cancelled = true
     }
-  }, [liveStamp, handleError])
+  }, [liveStamp, handleError, app.regionId])
 
   const review = async (id: string, decision: 'VERIFIED' | 'REJECTED', note: string) => {
     setBusy(id)
@@ -111,7 +113,7 @@ function Console() {
   const reopen = async (c: Closure) => {
     setBusy(`c${c.segmentId}`)
     try {
-      await api.removeClosure(c.segmentId)
+      await api.removeClosure(app.regionId!, c.segmentId)
       app.refreshLive()
     } catch (e) {
       handleError(e)
@@ -123,7 +125,7 @@ function Console() {
   const resetDemo = async () => {
     setBusy('reset')
     try {
-      const r = await api.resetDemo()
+      const r = await api.resetDemo(app.regionId!)
       app.setNotice(`${r.seeded} demo reports restored. Real reports weren't changed.`)
       app.refreshLive()
     } catch (e) {

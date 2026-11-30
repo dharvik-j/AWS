@@ -16,7 +16,7 @@ export function TopBar() {
       </a>
       <div className="mx-2 hidden h-7 w-px bg-line md:block" />
       <div className="hidden min-w-0 flex-1 text-xs text-slate-400 md:block">
-        <div className="truncate text-slate-200">{app.meta?.pack.name ?? 'Loading pilot area…'}</div>
+        <div className="truncate text-slate-200">{app.region?.name ?? app.place?.name ?? 'India — choose a city or region'}</div>
         <div className="text-[10.5px]">Updated {clockIST(app.isSim ? app.sim?.generatedAt : app.lastUpdated)}</div>
       </div>
       <div className="ml-auto flex items-center gap-2">

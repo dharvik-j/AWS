@@ -1,6 +1,6 @@
 import L from 'leaflet'
 import { useMemo, useState } from 'react'
-import { CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer } from 'react-leaflet'
+import { CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip } from 'react-leaflet'
 import { useApp } from '../state/context'
 import type { RouteOption } from '../types/api'
 import { CATEGORY_LABEL, dateTimeIST, PROVENANCE_META, SHELTER_TYPE_LABEL, timeAgo } from '../utils/format'
@@ -13,6 +13,35 @@ const ROUTE_STYLE: Record<RouteOption['role'], { color: string; dash?: string }>
   BALANCED: { color: '#22d3ee' },
   SHORTEST: { color: '#f59e0b', dash: '8 7' },
   LOWEST_DISRUPTION: { color: '#a5b4fc', dash: '2 6' },
+}
+
+// Mainland India and the regions on it; Leaflet picks the zoom that fits the screen.
+const INDIA_VIEW: [[number, number], [number, number]] = [[8, 68.5], [34, 97]]
+const INDIA_BOUNDS: [[number, number], [number, number]] = [[4.5, 64], [39.5, 100]]
+
+/** National view: every operational region as a labelled marker; a selected base place as a pin. */
+function RegionMarkers() {
+  const app = useApp()
+  return (
+    <>
+      {app.regions
+        .filter((r) => r.id !== app.regionId)
+        .map((r) => (
+          <CircleMarker
+            key={r.id}
+            center={r.centre}
+            radius={9}
+            pathOptions={{ color: '#e0f2fe', weight: 2, fillColor: r.coverage === 'FULL' ? '#22d3ee' : '#fbbf24', fillOpacity: 0.9 }}
+            eventHandlers={{ click: () => app.setRegion(r.id) }}
+          >
+            <Tooltip direction={r.centre[1] < 79 ? 'left' : 'right'} offset={[r.centre[1] < 79 ? -8 : 8, 0]} permanent={!app.regionId}>
+              {r.city}
+            </Tooltip>
+          </CircleMarker>
+        ))}
+      {app.place && <Marker position={app.place.centre} icon={pinIcon('shelters')} interactive={false} />}
+    </>
+  )
 }
 
 export function FloodMap() {
@@ -29,20 +58,15 @@ export function FloodMap() {
   const routes = app.routeResult?.routes ?? []
   const ordered = [...routes].sort((a, b) => Number(a.id === app.selectedRoute) - Number(b.id === app.selectedRoute))
 
-  if (!meta || !geo) return null
-  const b = meta.pack.bbox
 
   return (
     <div className="relative h-full w-full">
       <MapContainer
-        center={[meta.pack.center.lat, meta.pack.center.lon]}
-        zoom={meta.pack.zoom}
-        minZoom={12}
+        bounds={INDIA_VIEW}
+        minZoom={3}
         maxZoom={18}
-        maxBounds={[
-          [b.south - 0.04, b.west - 0.05],
-          [b.north + 0.04, b.east + 0.05],
-        ]}
+        maxBounds={INDIA_BOUNDS}
+        maxBoundsViscosity={0.8}
         className="h-full w-full"
         zoomControl
         renderer={renderer}
@@ -54,9 +78,10 @@ export function FloodMap() {
           maxZoom={19}
           eventHandlers={{ tileerror: () => setTileErrors((n) => n + 1), tileload: () => tileErrors && setTileErrors(0) }}
         />
-        <ZonesLayer geo={geo} view={view} visible={layers.zones} />
-        <WaterwaysLayer geo={geo} visible={layers.waterways} />
-        <RoadsLayer geo={geo} view={view} visible={layers.roads} />
+        {geo && <ZonesLayer key={`zones-${app.regionId}`} geo={geo} view={view} visible={layers.zones} />}
+        {geo && <WaterwaysLayer key={`water-${app.regionId}`} geo={geo} visible={layers.waterways} />}
+        {geo && <RoadsLayer key={`roads-${app.regionId}`} geo={geo} view={view} visible={layers.roads} />}
+        <RegionMarkers />
         <MapController />
 
         {layers.routes &&
@@ -87,6 +112,7 @@ export function FloodMap() {
           })}
 
         {layers.history &&
+          meta &&
           meta.history.spots.map((h) => (
             <Marker key={`${h.id}-${picking}`} position={[h.lat, h.lon]} icon={historyIcon()} interactive={!picking}>
               <Popup>

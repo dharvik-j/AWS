@@ -9,6 +9,8 @@ Errors always look like this:
              "details": [{ "field": "severity", "issue": "must be between 1 and 4" }], "requestId": "a1b2c3d4e5f6a7b8" } }
 ```
 
+**Regions.** Endpoints that need a road network (zones, roads, routes, shelters, simulator, closures, responder queue, insights, demo reset) work on one *operational region* — pass `?region=<id>` in the query or `"region"` in the body. Without it they use `mumbai-pilot`, so older clients keep working. National endpoints (coverage, states, districts, search, weather, region listings) take no region.
+
 Every response carries an `X-Request-Id` header that matches the Lambda log line.
 
 | Code | HTTP | When |
@@ -18,7 +20,14 @@ Every response carries an `X-Request-Id` header that matches the Lambda log line
 | `NOT_FOUND` | 404 | Unknown report or route |
 | `INVALID_TRANSITION` | 409 | Report was already verified or rejected |
 | `PAYLOAD_TOO_LARGE` | 413 | Body over 16 KB |
-| `OUTSIDE_PILOT_AREA` / `OUTSIDE_NETWORK` / `SAME_LOCATION` | 422 | Point outside the pilot area / too far from a road |
+| `REGION_NOT_OPERATIONAL` | 404 | Unknown region id, or a place without a road network asked for something that needs one |
+| `NO_DEMO_DATA` | 400 | Demo reset outside the Mumbai pilot |
+| `OUTSIDE_INDIA` | 422 | Point outside India |
+| `OUTSIDE_NETWORK` / `SAME_LOCATION` | 422 | Report more than 300 m from a mapped road / identical route ends |
+| `CROSS_REGION` | 422 | Route ends are in two different regions — intercity routing isn't supported |
+| `WRONG_REGION` | 422 | Route ends are in a different region from the one asked for |
+| `NO_ROAD_NETWORK` | 422 | Route asked for where NIVARA has no road network |
+| `OUTSIDE_COVERAGE` | 422 | A route end is outside the region's road network |
 | `RATE_LIMITED` | 429 | Too many reports or sign-ins; see `Retry-After` |
 | `INTERNAL` | 500 | Logged with the request id |
 
@@ -27,7 +36,16 @@ Every response carries an `X-Request-Id` header that matches the Lambda log line
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | GET | `/health` | — | Liveness, version, storage mode, map-data snapshot date |
-| GET | `/api/v1/meta` | — | Pilot area, cited historical spots, stations/hospitals, categories, severity labels |
+| GET | `/api/v1/coverage` | — | National picture: counts of registered states/UTs, districts and cities; every operational region with its coverage class, layers and what's missing |
+| GET | `/api/v1/states` | — | All states and UTs (ISO 3166-2 id, type, centre, approximate box, number of operational regions) |
+| GET | `/api/v1/districts?state=IN-TN` | — | Districts of a state |
+| GET | `/api/v1/locations/search?q=chennai` | — | Ranked places: operational regions first, then states, cities, districts — each with its state, so same-named places are told apart |
+| GET | `/api/v1/locations/resolve?lat=&lon=` | — | What NIVARA has at a point: the operational region, or the base place with `BASE_MAP_ONLY` |
+| GET | `/api/v1/weather?lat=&lon=` | — | Live rainfall at any point in India (cached per 0.1° cell for 15 min) |
+| GET | `/api/v1/regions` | — | Operational regions with coverage |
+| GET | `/api/v1/regions/{id}` | — | One region's coverage summary |
+| GET | `/api/v1/regions/{id}/zones` · `/incidents` · `/shelters` | — | Region-scoped zones, reports and shelters. `/incidents` also works for base places (`city:…`, `state:IN-XX`) |
+| GET | `/api/v1/meta` | — | Region area, cited historical spots, stations/hospitals, categories, severity labels |
 | GET | `/api/v1/zones` | — | Live score for every zone; roads as `[segmentId, risk, blockedDrive, blockedWalk, condition]` (condition 0 no reports · 1 unchecked report · 2 checked report · 3 confirmed deep water · 4 closed) |
 | GET | `/api/v1/roads/{segmentId}` | — | One road: condition, risk, travel modes it is closed to, linked reports with age and confidence, closure details |
 | GET | `/api/v1/insights` | — | Situation figures from stored records (demo data excluded): reports by status, stale, corroborated, review time, roads, zones, shelters |
@@ -57,10 +75,10 @@ POST /api/v1/incidents
 { "lat": 19.04352, "lon": 72.86185, "severity": 2, "category": "WATERLOGGING", "description": "Water above knee near the bus stop" }
 ```
 
-`severity`: 1 ankle-deep, 2 knee-deep, 3 waist-deep, 4 above waist / vehicles stalled. `category`: `WATERLOGGING`, `DRAIN_OVERFLOW`, `ROAD_IMPASSABLE`, `PEOPLE_STRANDED`, `OTHER`. The point must be inside the pilot area and within 300 m of a road.
+`severity`: 1 ankle-deep, 2 knee-deep, 3 waist-deep, 4 above waist / vehicles stalled. `category`: `WATERLOGGING`, `DRAIN_OVERFLOW`, `ROAD_IMPASSABLE`, `PEOPLE_STRANDED`, `OTHER`. The point can be anywhere in India. Inside an operational region it must be within 300 m of a road and is linked to a zone and road segments. Elsewhere it is stored under the city or state it falls in (`regionId` like `city:osm-n123` or `state:IN-TS`), shown on the map, and the response says it can't affect routes because there is no road network there yet.
 
 ```json
-{ "id": "1795963857039a1b2c3", "status": "UNVERIFIED", "zoneId": "Z097", "severity": 2, "severityLabel": "Knee-deep",
+{ "id": "mumbai-pilot~1795963857039a1b2c3", "regionId": "mumbai-pilot", "status": "UNVERIFIED", "zoneId": "Z097", "severity": 2, "severityLabel": "Knee-deep",
   "provenance": { "class": "COMMUNITY_REPORTED", "source": "Citizen report, not yet verified" },
   "message": "Report submitted. It is on the map now, marked unverified until a responder checks it." }
 ```
@@ -69,8 +87,10 @@ POST /api/v1/incidents
 
 ```http
 POST /api/v1/routes
-{ "origin": { "lat": 19.01625, "lon": 72.85223 }, "destination": { "lat": 19.06528, "lon": 72.87938 }, "mode": "drive" }
+{ "region": "mumbai-pilot", "origin": { "lat": 19.01625, "lon": 72.85223 }, "destination": { "lat": 19.06528, "lon": 72.87938 }, "mode": "drive" }
 ```
+
+Both ends must be inside the same region's road network; otherwise the error says why (`CROSS_REGION`, `WRONG_REGION`, `NO_ROAD_NETWORK`, `OUTSIDE_COVERAGE`).
 
 Returns up to three options — `BALANCED` (recommended), `SHORTEST` (ignores flooding, for comparison) and `LOWEST_DISRUPTION` — each with `etaMin`, `lengthM`, `exposure` (length-weighted average risk 0–1), `highRiskM`, `floodBlockedSegments`, `evidence` (stretches with checked/unchecked reports, linked reports, distance with no recent information), `information` (level and sentence), `segmentIds` and `geometry` (`[lat, lon]` pairs). Also `comparison` (extra distance/time vs. shortest, deep-water and reported stretches avoided, closures avoided) and an `explanation` list generated from those numbers.
 

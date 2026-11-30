@@ -140,9 +140,37 @@ def _build(pack_dir: Path) -> CityPack:
     return pack
 
 
+class UnknownRegion(KeyError):
+    pass
+
+
 @lru_cache(maxsize=1)
-def get_pack() -> CityPack:
-    return _build(get_settings().pack_dir)
+def region_configs() -> dict[str, dict]:
+    """Every operational region's config.json, without loading its road graph."""
+    root = get_settings().data_root / "citypack"
+    out = {}
+    for cfg in sorted(root.glob("*/config.json")):
+        data = json.loads(cfg.read_text(encoding="utf-8"))
+        out[data["packId"]] = data
+    return out
+
+
+@lru_cache(maxsize=8)
+def get_pack(region_id: str | None = None) -> CityPack:
+    """A region's pack, loaded on first use and cached per Lambda container (graphs are never merged)."""
+    region_id = region_id or get_settings().default_region
+    if region_id not in region_configs():
+        raise UnknownRegion(region_id)
+    return _build(get_settings().data_root / "citypack" / region_id)
+
+
+def region_for_point(lat: float, lon: float) -> str | None:
+    """The operational region whose bounding box contains the point, if any."""
+    for rid, cfg in region_configs().items():
+        b = cfg["bbox"]
+        if b["south"] <= lat <= b["north"] and b["west"] <= lon <= b["east"]:
+            return rid
+    return None
 
 
 def segment_speed_ms(seg: Segment, mode: str) -> float:

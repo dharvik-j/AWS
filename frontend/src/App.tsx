@@ -11,6 +11,9 @@ import { RoutePanel } from './features/routes/RoutePanel'
 import { SheltersPanel } from './features/shelters/SheltersPanel'
 import { SimulatorPanel } from './features/simulator/SimulatorPanel'
 import { OverviewPanel } from './features/zone/OverviewPanel'
+import { LocationBar } from './features/geo/LocationBar'
+import { NationalPanel } from './features/geo/NationalPanel'
+import { RegionRequired } from './features/geo/RegionRequired'
 import { AppStateProvider } from './state/AppState'
 import { useApp, type Tab } from './state/context'
 
@@ -50,7 +53,7 @@ function Shell() {
             <div className="flex h-full items-center justify-center p-6">
               <ErrorNote onRetry={() => window.location.reload()}>The map data didn't load ({app.bootError}). Check your connection and reload.</ErrorNote>
             </div>
-          ) : !app.meta || !app.geo ? (
+          ) : !app.national ? (
             <MapLoading />
           ) : (
             <Suspense fallback={<MapLoading />}>
@@ -59,6 +62,7 @@ function Shell() {
           )}
         </main>
         <aside className="flex min-h-0 flex-1 flex-col border-line bg-ink-900 lg:w-[430px] lg:flex-none lg:border-l">
+          <LocationBar />
           <nav className="scroll-thin flex shrink-0 overflow-x-auto border-b border-line px-2" aria-label="Panels">
             {TABS.map((t) => (
               <button
@@ -86,12 +90,12 @@ function Shell() {
             </div>
           )}
           <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-4">
-            {app.tab === 'overview' && <OverviewPanel />}
+            {app.tab === 'overview' && (app.regionId ? <OverviewPanel /> : <NationalPanel />)}
             {app.tab === 'report' && <ReportPanel />}
-            {app.tab === 'route' && <RoutePanel />}
-            {app.tab === 'shelters' && <SheltersPanel />}
-            {app.tab === 'simulate' && <SimulatorPanel />}
-            {app.tab === 'responder' && <ResponderPanel />}
+            {app.tab === 'route' && (app.regionId ? <RoutePanel /> : <RegionRequired what="Route planning" />)}
+            {app.tab === 'shelters' && (app.regionId ? <SheltersPanel /> : <RegionRequired what="Shelter ranking" />)}
+            {app.tab === 'simulate' && (app.regionId ? <SimulatorPanel /> : <RegionRequired what="The simulator" />)}
+            {app.tab === 'responder' && (app.regionId ? <ResponderPanel /> : <RegionRequired what="The responder console" />)}
           </div>
           <footer className="shrink-0 border-t border-line px-4 py-2 text-[10.5px] leading-snug text-slate-500">
             <span className="lg:hidden">Student prototype, not an official warning service. Emergency: <b className="text-slate-300">112</b></span>

@@ -3,15 +3,13 @@
 from __future__ import annotations
 
 from app.api.validation import Validator
-from app.data.loader import get_pack
 
 MAX_POINTS = 30
 MAX_CLOSURES = 200
 MAX_SHELTER_OVERRIDES = 60
 
 
-def parse_scenario(s: Validator, parent: Validator) -> dict:
-    pack = get_pack()
+def parse_scenario(s: Validator, parent: Validator, segment_count: int) -> dict:
     s.no_extra({"rainfall", "incidents", "points", "closures", "includeLive", "shelterOverrides"})
     rf = s.obj("rainfall")
     intensity = rf.number("intensityMmHr", 0, 200)
@@ -31,7 +29,7 @@ def parse_scenario(s: Validator, parent: Validator) -> dict:
             points.append({"lat": lat, "lon": lon, "severity": sev, "status": st})
     closures = []
     for c in s.array("closures", MAX_CLOSURES):
-        if isinstance(c, bool) or not isinstance(c, int) or not 0 <= c < len(pack.segments):
+        if isinstance(c, bool) or not isinstance(c, int) or not 0 <= c < segment_count:
             s.add_error("closures", "must contain valid road segment ids")
             break
         closures.append(c)

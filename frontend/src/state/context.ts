@@ -1,12 +1,29 @@
 import { createContext, useContext } from 'react'
 import type { StaticGeo } from '../services/api'
-import type { Incident, LatLon, Meta, RouteResult, Scenario, ShelterResult, SimulateResponse, ZonesPayload } from '../types/api'
+import type { Incident, LatLon, LocationResult, Meta, NationalCoverage, PointCoverage, RegionSummary, RouteResult, Scenario, ShelterResult, SimulateResponse, ZonesPayload } from '../types/api'
 import type { AuthInfo, LayerKey, MapFocus, PickMode, RouteReq, Tab } from './types'
 
 export { DEFAULT_SCENARIO } from './types'
 export type { LayerKey, PickMode, Tab } from './types'
 
+export interface PlaceSelection {
+  name: string
+  state: string | null
+  centre: [number, number]
+  coverage: PointCoverage | null
+}
+
 export interface AppStateValue {
+  // geography: India is the root; one operational region (or a base place) is in focus at a time
+  national: NationalCoverage | null
+  regions: RegionSummary[]
+  regionId: string | null
+  region: RegionSummary | null
+  regionLoading: boolean
+  setRegion: (id: string | null) => void
+  place: PlaceSelection | null
+  selectLocation: (r: LocationResult) => void
+  selectPoint: (p: LatLon) => void
   // data
   meta: Meta | null
   geo: StaticGeo | null

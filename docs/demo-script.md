@@ -12,7 +12,7 @@ Everything here is a real feature of the build. Run it on the live site with two
 ## The run
 
 **0:00 – 0:25 · The problem**
-*Show the live map. Click the grey diamond at Hindmata.*
+*Open the app: it starts on the map of India with three region markers. Click Mumbai, then the grey diamond at Hindmata.*
 
 > "Every monsoon the same streets in Mumbai go under — Hindmata, Gandhi Market, Sion. These diamonds link to news reports from 2022 to 2025. A city-wide rain alert doesn't tell you which of these roads to avoid tonight. The purple dots are our demo data, and the app labels them as demo everywhere."
 
@@ -36,6 +36,11 @@ Everything here is a real feature of the build. Run it on the live site with two
 
 > "These are ranked by how long it takes to reach them without crossing flooded roads, and whether the site itself is in a risky zone. We don't know their capacity, so the app says 'unknown'. They're schools and community centres from OpenStreetMap — candidate sites, not official shelters."
 
+**Optional, if time allows · Beyond Mumbai**
+*Search "Chennai" → open the Chennai region (Partial). Then search "Hyderabad" → its panel says Base map only, with live rainfall.*
+
+> "The same code runs Chennai and Bengaluru from their own road networks. Chennai is marked Partial because we don't have cited flood history there yet. Anywhere else in India you get live rainfall and can report flooding, and the app says plainly that there's no road network yet. Adding a city is one pipeline run, not a code change."
+
 **2:30 – 3:00 · How it's built**
 *Show the architecture diagram in the README, then a request id in the network tab.*
 
@@ -48,4 +53,5 @@ Everything here is a real feature of the build. Run it on the live site with two
 - **How do you know a report is true?** We don't assume it is. Each report has a confidence score you can expand: checked or not, how many other people reported it, how old it is, how precisely it's placed. Unchecked reports only slow a route down; only a responder-checked report can close a road.
 - **What about fake reports?** Each connection can only send a few reports in a short time. Unverified reports count for less and never close a road, and a responder can reject them.
 - **Why Lambda and DynamoDB?** Monsoon traffic comes in bursts, it costs nothing when idle, and every lookup is by key.
-- **Can it work in another city?** Run the map-data builder on a new area. The rest of the code doesn't change.
+- **Can it work in another city?** It already does: Chennai and Bengaluru run on their own OpenStreetMap road networks with no code changes. A new city is a config file and one pipeline run (docs/region-onboarding.md).
+- **Is all of India covered?** Every state, district and city is searchable, with live rainfall and reporting. Flood intelligence — zones, routes, shelters — exists in three areas so far, and the app labels each place with what it has.

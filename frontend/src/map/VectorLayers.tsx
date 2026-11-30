@@ -124,7 +124,7 @@ export function RoadsLayer({ geo, view, visible }: { geo: StaticGeo; view: Zones
           } else {
             popup.setContent('Loading road information…')
             api
-              .road(f.id)
+              .road(latest.current.app.regionId!, f.id)
               .then((detail) => popup.setContent(roadPopupHtml(detail)))
               .catch(() => popup.setContent("Couldn't load this road's information. Please try again."))
           }
@@ -224,7 +224,10 @@ export function MapController() {
   }, [map, latest])
 
   useEffect(() => {
-    if (app.focus) map.flyTo([app.focus.lat, app.focus.lon], app.focus.zoom ?? Math.max(map.getZoom(), 15), { duration: 0.8 })
+    if (!app.focus) return
+    const f = app.focus
+    if (f.bbox) map.flyToBounds([[f.bbox[0], f.bbox[1]], [f.bbox[2], f.bbox[3]]], { duration: 0.9, padding: [20, 20] })
+    else map.flyTo([f.lat, f.lon], f.zoom ?? Math.max(map.getZoom(), 15), { duration: 0.8 })
   }, [app.focus, map])
 
   // frame a newly requested route (not on every recalculation)

@@ -52,7 +52,7 @@ def test_scenario_closure_reroutes_without_persisting(client, fresh_env):
     status, after, _ = client.call("POST", "/api/v1/routes", {**req, "scenario": scenario})
     assert status == 200 and after["mode"] == "SIMULATED"
     assert target not in recommended(after)["segmentIds"]
-    assert fresh_env.list_closures() == []
+    assert fresh_env.list_closures("mumbai-pilot") == []
 
 
 def test_closures_require_responder(client):
@@ -95,7 +95,7 @@ def test_astar_matches_dijkstra_cost():
 
 def test_route_outside_area_rejected(client):
     status, body, _ = client.call("POST", "/api/v1/routes", {"origin": {"lat": 18.9, "lon": 72.8}, "destination": KURLA})
-    assert status == 422 and body["error"]["code"] == "OUTSIDE_PILOT_AREA"
+    assert status == 422 and body["error"]["code"] == "OUTSIDE_COVERAGE"
 
 
 def test_simulation_updates_zones_and_is_labelled(client, fresh_env):
@@ -107,7 +107,7 @@ def test_simulation_updates_zones_and_is_labelled(client, fresh_env):
     assert len(sim["simulatedIncidents"]) == 8
     assert sim["comparison"]["simulated"]["CRITICAL"] > live["summary"]["CRITICAL"]
     assert sim["shelters"]["shelters"]
-    assert fresh_env.list_incidents("0") == []  # simulation never persists
+    assert fresh_env.list_incidents("mumbai-pilot", "0") == []  # simulation never persists
 
 
 def test_more_rain_never_lowers_any_zone(client):

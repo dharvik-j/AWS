@@ -1,6 +1,10 @@
-"""Build the NIVARA city pack for the Mumbai pilot area.
+"""Build a NIVARA city pack (one operational region) from a region config.
 
-Run once, offline:  py pipeline/build_citypack.py
+Run once per region, offline:
+
+    py pipeline/build_citypack.py --region chennai-south
+
+Region configs live in pipeline/regions/<id>.json (name, state, district, bbox, history file).
 
 Sources (all fetched at build time and cached under pipeline/.cache/):
   * OpenStreetMap via the Overpass API (ODbL) - roads, waterways, places,
@@ -9,7 +13,7 @@ Sources (all fetched at build time and cached under pipeline/.cache/):
   * Hand-curated historical waterlogging spots with press citations
     (pipeline/history_sources.json).
 
-Outputs go to data/citypack/mumbai-pilot/ and are consumed by the backend
+Outputs go to data/citypack/<region id>/ and are consumed by the backend
 (bundled into the Lambda package) and the frontend (copied into public/data).
 Only the Python standard library is used.
 """
@@ -26,16 +30,31 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CACHE = ROOT / "pipeline" / ".cache"
-OUT = ROOT / "data" / "citypack" / "mumbai-pilot"
-
-PACK_ID = "mumbai-pilot"
-BBOX = (19.005, 72.835, 19.075, 72.895)  # south, west, north, east
-LAT0 = (BBOX[0] + BBOX[2]) / 2
-LON0 = (BBOX[1] + BBOX[3]) / 2
 M_PER_DEG_LAT = 110_574.0
-M_PER_DEG_LON = 111_320.0 * math.cos(math.radians(LAT0))
+
+# Set per region by configure(); module-level so the geometry helpers stay simple.
+REGION: dict = {}
+CACHE = ROOT / "pipeline" / ".cache"
+OUT = ROOT / "data" / "citypack"
+PACK_ID = ""
+BBOX = (0.0, 0.0, 0.0, 0.0)  # south, west, north, east
+LAT0 = LON0 = 0.0
+M_PER_DEG_LON = 111_320.0
 HEX_R = 300.0  # metres, circumradius of a zone hexagon
+
+
+def configure(region_id: str) -> None:
+    global REGION, CACHE, OUT, PACK_ID, BBOX, LAT0, LON0, M_PER_DEG_LON, HEX_R
+    REGION = json.loads((ROOT / "pipeline" / "regions" / f"{region_id}.json").read_text(encoding="utf-8"))
+    PACK_ID = REGION["id"]
+    BBOX = tuple(REGION["bbox"])
+    LAT0 = (BBOX[0] + BBOX[2]) / 2
+    LON0 = (BBOX[1] + BBOX[3]) / 2
+    M_PER_DEG_LON = 111_320.0 * math.cos(math.radians(LAT0))
+    HEX_R = float(REGION.get("hexRadiusM", 300))
+    # the Mumbai pilot predates per-region caches and keeps its original cache location
+    CACHE = ROOT / "pipeline" / ".cache" / ("" if PACK_ID == "mumbai-pilot" else PACK_ID)
+    OUT = ROOT / "data" / "citypack" / PACK_ID
 
 OVERPASS = "https://overpass-api.de/api/interpreter"
 ELEVATION = "https://api.open-meteo.com/v1/elevation"
@@ -57,7 +76,7 @@ ROAD_RANK = {
 
 # --------------------------------------------------------------------------- io
 
-def fetch(url: str, data: dict | None = None, cache_name: str | None = None, retries: int = 4):
+def fetch(url: str, data: dict | None = None, cache_name: str | None = None, retries: int = 7):
     if cache_name:
         cached = CACHE / cache_name
         if cached.exists():
@@ -397,7 +416,9 @@ def main():
     water_feats, water_pts = build_waterways()
     places = build_places()
     pois = build_pois()
-    history = json.loads((ROOT / "pipeline" / "history_sources.json").read_text(encoding="utf-8"))
+    history_file = REGION.get("historyFile")
+    history = (json.loads((ROOT / "pipeline" / history_file).read_text(encoding="utf-8")) if history_file
+               else {"note": "No past-flooding locations have been curated for this region yet.", "spots": []})
 
     # ---- zones: hex cells that contain at least 3 road nodes
     counts: dict[tuple[int, int], int] = defaultdict(int)
@@ -533,7 +554,10 @@ def main():
     # ---- write
     config = {
         "packId": PACK_ID,
-        "name": "Mumbai pilot — Dadar · Sion · Kurla · BKC",
+        "name": REGION["name"],
+        "city": REGION["city"],
+        "district": REGION["district"],
+        "state": REGION["state"],
         "bbox": {"south": BBOX[0], "west": BBOX[1], "north": BBOX[2], "east": BBOX[3]},
         "center": {"lat": round(LAT0, 5), "lon": round(LON0, 5)},
         "zoom": 14,
@@ -572,4 +596,9 @@ def write(path: Path, obj) -> None:
 
 
 if __name__ == "__main__":
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--region", required=True, help="id of a config in pipeline/regions/")
+    configure(ap.parse_args().region)
     main()

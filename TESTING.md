@@ -96,7 +96,44 @@ Map with real OSM roads and zones → zone click shows index breakdown → repor
 
 Totals after this upgrade: **backend 60 passed, frontend 20 passed**, type-check and build pass, zero lint warnings, end-to-end journey 11/11, Lambda package check 5/5. Checked in the browser: situation summary, responder console (priority reasons, evidence, review history), route cards with evidence and the trade-off table, road detail.
 
+## India-wide expansion (30 Nov 2026)
+
+`backend/tests/test_multiregion.py` runs against the real data in the repository — the India registry and all three region packs — and skips only if that data is missing.
+
+| Requirement | Test |
+|---|---|
+| Every state and UT registered (36), including Ladakh and the Andaman and Nicobar Islands | `test_every_state_and_ut_is_registered` |
+| Search tells same-named places apart by state (Chennai, Hyderabad, Kolkata, Jaipur, Kochi, Ahmedabad, Pune, Coimbatore) | `test_location_search_is_disambiguated_by_state` |
+| A region with flood intelligence is ranked above the plain city | `test_operational_region_is_ranked_first` |
+| Points outside India are refused | `test_coordinates_are_validated_against_india` |
+| Coverage classes come from the data: Mumbai Full, Chennai and Bengaluru Partial, Hyderabad Base map only | `test_coverage_classes_are_honest` |
+| A report in one city never appears in another | `test_reports_stay_in_their_own_region` |
+| A report in a city without a road network is stored under that city and says it can't affect routes | `test_report_outside_operational_regions_goes_to_its_city` |
+| Closures and shelters belong to their region | `test_closures_and_shelters_are_regional` |
+| Each region routes on its own road graph | `test_local_route_uses_the_regions_own_graph` (×3) |
+| Closing a road in Chennai reroutes in Chennai | `test_closed_road_is_avoided_in_another_city` |
+| Intercity, wrong-region and no-network routes are refused, not invented | `test_unsupported_routes_are_refused_not_invented` |
+| Rainfall is fetched for the requested coordinates | `test_weather_uses_the_selected_coordinates` |
+| Demo data exists only for the Mumbai pilot | `test_demo_data_exists_only_for_mumbai` |
+
+All earlier Mumbai tests run unchanged against the default region.
+
+Results on 30 Nov 2026, local build:
+
+| Check | Result |
+|---|---|
+| Backend tests (all, incl. 22 multi-region) | **82 passed** |
+| Frontend tests · type-check · lint · production build | 20 passed · pass · 0 warnings · pass |
+| End-to-end journey (Mumbai, on the multi-region backend, with migration of an existing local store) | 11/11 |
+| Lambda package (1.36 MB, all three regions + registry) invoked with Function URL events | 8/8: health, zones, report, route, outside India refused, Delhi report stored as a base place, 36 states bundled, Chennai route |
+| Registry | 36 states/UTs, 787 districts, 498 cities; every city and 769 districts placed in a state by its OSM boundary, the other districts by box |
+
+Checked in the browser (desktop and 375 px): India map with all three regions; search "Chennai" (region first, then city and district, each with its state); Chennai opens with its own 15,514 road segments, 281 zones and Chennai stations; walking route Guindy → Vadapalani (6.6 km); Hyderabad shows Base map only with live rainfall, and Route/Shelters/Simulate/Responder explain that they need a region; switching Chennai → Hyderabad → Bengaluru carries no data across; no console errors on a clean load.
+
+Not verified: anything on AWS (not deployed), and real-world accuracy of the scores in any city.
+
 ## Known gaps
 
 - No automated browser (Playwright) suite; the UI journey was checked manually in a browser.
 - AWS deployment verification pending credentials.
+- Multi-region behaviour is tested on three regions only; no test covers dozens of packs in one Lambda container.
